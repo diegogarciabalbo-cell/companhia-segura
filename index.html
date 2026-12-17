@@ -26,6 +26,7 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" href="icone.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <style>
@@ -63,6 +64,9 @@ footer .lk{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-bo
 footer .lk button{border:0;background:none;color:var(--green);font-weight:700;text-decoration:underline;min-height:44px;font-size:1rem}
 .msg{border-radius:16px;padding:12px 14px;margin:8px 0;background:var(--brownbg)}
 .msg.me{background:var(--greenbg)}
+.msg.novo{outline:3px solid var(--brown)}.tag{background:var(--brown);color:#fff;border-radius:6px;padding:0 6px;font-size:.8rem}
+.enviados summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+.aviso-card{border-color:var(--green);background:var(--greenbg)}
 .msg small{display:block;color:var(--soft)}
 audio{width:100%;margin-top:6px}
 </style>
@@ -131,6 +135,8 @@ async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is
 async function onInit(){if(!ON)return;
  try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
  PRONTO=true;
+ if(S.casa)inscrever(false).catch(()=>{});
+ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.cs==='push')carregar()});
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!ses.user.is_anonymous&&!S.casa&&!CRIANDO)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
  setInterval(()=>{if(S.casa&&!document.hidden)carregar()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.casa)carregar()});
@@ -151,7 +157,8 @@ async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date()
  S.check=chk.data&&chk.data[0]?{d:hoje(),s:chk.data[0].status}:{d:'',s:''};
  const ms=(msg.data||[]).reverse(),au=ms.filter(m=>m.tipo==='audio'&&m.audio_path&&!audios[m.id]);
  if(au.length){const {data:u}=await sb.storage.from('cs-audios').createSignedUrls(au.map(m=>m.audio_path),3600);(u||[]).forEach((x,i)=>{if(x&&x.signedUrl)audios[au[i].id]=x.signedUrl})}
- S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
+ const antes=new Set((S.msgs||[]).map(x=>String(x.id)));S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
+ avisarNovos(antes);
  const fs=fot.data||[];let ur=[];if(fs.length){const {data:u}=await sb.storage.from('cs-fotos').createSignedUrls(fs.map(f=>f.path),3600);ur=u||[]}
  S.fotos=fs.map((f,i)=>({id:f.id,path:f.path,src:(ur[i]&&ur[i].signedUrl)||'',leg:f.legenda||''}));save();
  const ae=document.activeElement;if(['home','recados','remedio','familia'].includes(view)&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
@@ -173,6 +180,27 @@ const API={
  async lidos(){await sb.from('cs_mensagens').update({lido:true}).eq('casa_id',S.casa).eq('de_papel',S.papel==='idoso'?'familia':'idoso').eq('lido',false)},
  async sair(){if(S.papel==='familia'&&ME_ID)await sb.from('cs_membros').delete().eq('user_id',ME_ID).eq('casa_id',S.casa);await sb.auth.signOut()}};
 let legT=null;
+/* avisos no celular (push) */
+const VAPID='BHoNgBpqxiPn7CsPT_opatVisPwiCtNN_dD6gDs4z9At45NYboMnq2kS5L6BHzRb7eCyoxsaGsyk4X-QwJKxKew';
+const ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent),ehApp=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const podePush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function b64u(x){const p='='.repeat((4-x.length%4)%4),b=atob((x+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function inscrever(pedir){if(!ON||!S.casa||!podePush())return false;
+ if(pedir){const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Os avisos não foram liberados. Dá para liberar nas configurações do navegador.');return false}}
+ else if(Notification.permission!=='granted')return false;
+ const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+ const j=sub.toJSON(),{error}=await sb.from('cs_push').upsert({casa_id:S.casa,user_id:ME_ID,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+ if(error){if(pedir)toast('Não deu para ativar os avisos agora.');return false}S.avisos=true;save();return true}
+function avisosCard(){if(!ON||!S.casa||S.avisos)return '';
+ if(ehIOS&&!ehApp)return `<div class="card aviso-card"><h3>Receber avisos no iPhone</h3><p>No iPhone, os avisos só chegam com o app na Tela de Início: toque em <b>Compartilhar</b> (o quadrado com a seta), depois em <b>Adicionar à Tela de Início</b>, e abra o app pelo ícone novo.</p></div>`;
+ if(!podePush())return '';
+ return `<div class="card aviso-card"><h3>${S.papel==='familia'?'Receber avisos de '+esc(S.nome):'Receber avisos dos recados'}</h3><p>${S.papel==='familia'?'O celular avisa quando chegar mensagem ou pedido de ajuda, mesmo com o app fechado.':'O celular avisa quando a família mandar um recado, mesmo com o app fechado.'}</p><div class="btns"><button class="btn p" id="avisos">${ic('spk')} Ativar avisos</button></div></div>`}
+let JA=false;
+function avisarNovos(antes){if(!JA){JA=true;return}const nv=S.msgs.filter(m=>!antes.has(String(m.id))&&m.de!==S.papel&&!String(m.id).startsWith('t'));if(!nv.length)return;
+ const m=nv[nv.length-1];toast(m.alerta?`Atenção: ${m.quem||'alguém'} pediu ajuda`:`Chegou ${m.tipo==='audio'?'um áudio':'um recado'} de ${m.quem||(S.papel==='familia'?S.nome:'sua família')}`);
+ try{navigator.vibrate&&navigator.vibrate(m.alerta?[300,120,300]:[150,80,150])}catch(e){}
+ try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=new A(),o=c.createOscillator(),g=c.createGain();o.frequency.value=m.alerta?520:880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}}catch(e){}}
 /* gravador de áudio dentro do app */
 let REC=null;
 async function gravar(btn,de){if(REC){REC.stop();return}
@@ -247,7 +275,7 @@ V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.
 ${c?'':`<div class="row2">
 <button class="big g" data-act="bem"><span class="ic">${ic('smile')}</span><b>Acordei bem</b><span>A família fica sabendo</span></button>
 <button class="big r" data-go="naobem"><span class="ic">${ic('sad')}</span><b>Não estou bem</b><span>Peço ajuda</span></button></div>`}
-${ON&&S.papel==='idoso'&&!S.resp?`<div class="card" style="border-color:var(--brown)"><h3>Para sua família acompanhar</h3><p>Passe este código para um filho, neto ou cuidador: <b style="font-size:1.25rem">${esc(S.codigo||'')}</b></p></div>`:''}
+${avisosCard()}${ON&&S.papel==='idoso'&&!S.resp?`<div class="card" style="border-color:var(--brown)"><h3>Para sua família acompanhar</h3><p>Passe este código para um filho, neto ou cuidador: <b style="font-size:1.25rem">${esc(S.codigo||'')}</b></p></div>`:''}
 <button class="big o" data-go="recados"><span class="ic">${ic('mail')}</span><span><b>Recados da família${nr?` (${nr} novo${nr>1?'s':''})`:''}</b><span>Ouça, leia e responda</span></span></button>
 <button class="big" data-go="enviar"><span class="ic">${ic('mic')}</span><span><b>Mandar mensagem</b><span>Grave um áudio ou fale, sem digitar</span></span></button>
 <button class="big" data-go="remedio"><span class="ic">${ic('pill')}</span><span><b>Meu remédio</b><span>${rt} de ${S.remedios.length} tomados hoje</span></span></button>
@@ -259,14 +287,16 @@ V.naobem=()=>`${back()}<h1>Não está bem?</h1><p class="muted" style="margin:6p
 ${[['ligar','phone','Quero que alguém me ligue'],['dor','sad','Estou sentindo dor'],['caí','alert','Caí ou me machuquei'],['triste','users','Estou triste ou sozinho(a)']].map(([k,i,t])=>`<button class="big" data-nb="${t}"><span class="ic">${ic(i)}</span><b>${t}</b></button>`).join('')}
 <div class="card" style="border-color:var(--red)"><h3>É urgente?</h3><p>Ligue para o <b>SAMU: 192</b>. Para incêndio ou resgate, <b>Bombeiros: 193</b>.</p><div class="btns"><a class="btn rd" href="tel:192">${ic('phone')} Ligar 192</a></div></div>`;
 
-V.recados=()=>{if(ON&&S.casa&&S.msgs.some(m=>m.de==='familia'&&!m.lido))API.lidos();S.msgs.forEach(m=>{if(m.de==='familia')m.lido=true});save();
- const l=S.msgs.slice().reverse();
- return `${back()}<h1>Recados</h1>${P().nome?`<div class="mascot">${P().art}<div class="bubble"><b>${P().O} trouxe os recados da família.</b></div></div>`:''}
- ${l.length?l.map(m=>msgHtml(m)).join(''):'<p class="muted">Nenhum recado ainda.</p>'}
- <div class="btns"><button class="btn p" data-go="enviar">${ic('mic')} Responder</button></div>`};
-function msgHtml(m){const me=m.de==='idoso';const quem=me?esc(S.nome):esc(m.quem||(S.resp?S.resp.nome:'Família'));
+V.recados=()=>{const novos=new Set(S.msgs.filter(m=>m.de==='familia'&&!m.lido).map(m=>String(m.id)));
+ if(ON&&S.casa&&novos.size)API.lidos();S.msgs.forEach(m=>{if(m.de==='familia')m.lido=true});save();
+ const fam=S.msgs.filter(m=>m.de==='familia').reverse(),meus=S.msgs.filter(m=>m.de==='idoso').reverse();
+ return `${back()}<h1>Recados da família</h1>${P().nome?`<div class="mascot">${P().art}<div class="bubble"><b>${P().O} trouxe ${novos.size?novos.size+' recado'+(novos.size>1?'s':'')+' novo'+(novos.size>1?'s':''):'os recados da família'}.</b></div></div>`:''}
+ ${fam.length?fam.map(m=>msgHtml(m,novos.has(String(m.id)))).join(''):'<p class="muted">Nenhum recado da família ainda.</p>'}
+ <div class="btns"><button class="btn p" data-go="enviar">${ic('mic')} Responder</button></div>
+ ${meus.length?`<details class="card enviados"><summary><b>O que eu mandei (${meus.length})</b></summary>${meus.slice(0,20).map(m=>msgHtml(m)).join('')}</details>`:''}`};
+function msgHtml(m,novo){const me=m.de==='idoso';const quem=me?esc(S.nome):esc(m.quem||(S.resp?S.resp.nome:'Família'));
  const corpo=m.tipo==='audio'?(audios[m.id]||m.url?`<audio controls src="${audios[m.id]||m.url}"></audio>`:'<p class="muted">Áudio (só fica salvo no aparelho em que foi gravado, neste protótipo)</p>'):`<p>${esc(m.texto)}</p>${!me?speakBtn(m.texto):''}`;
- return `<div class="msg ${me?'me':''}"><small>${quem} · ${esc(m.q)}${m.alerta?' · <b style="color:var(--red)">alerta</b>':''}</small>${corpo}</div>`}
+ return `<div class="msg ${me?'me':''} ${novo?'novo':''}"><small>${novo?'<b class="tag">Novo</b> ':''}${quem} · ${esc(m.q)}${m.alerta?' · <b style="color:var(--red)">alerta</b>':''}</small>${corpo}</div>`}
 
 V.enviar=()=>`${back()}<h1>Mandar mensagem</h1><p class="muted">Para ${S.resp?esc(S.resp.nome):'sua família'}. Escolha o jeito mais fácil.</p>
 ${ON?`<button class="btn gr" id="rec" style="width:100%;min-height:72px;font-size:1.2rem;margin:10px 0">${ic('mic')} Gravar áudio aqui</button><p class="muted" style="text-align:center">Toque, fale, e toque de novo para mandar.</p>`:''}
@@ -301,14 +331,15 @@ V.golpe=()=>`${back()}<h1>Recebi algo estranho</h1><p style="font-size:1.15rem">
 V.familia=()=>{const rt=S.remedios.filter(r=>r.ok===hoje()).length,c=S.check.d===hoje()?S.check.s:'',de=S.msgs.filter(m=>m.de==='idoso').slice().reverse();
  const famHome=ON&&S.papel==='familia';
  return `${famHome?`<p class="note">Companhia Segura · área da família</p><h1>Olá${S.meuNome?', '+esc(S.meuNome):''}!</h1><p class="muted" style="margin:6px 0">Acompanhando ${esc(S.nome)}. Atualiza sozinho a cada 30 segundos.</p>`:`${back()}<h1>Área da família</h1><p class="muted" style="margin:6px 0">${ON?'Para o familiar responsável. O familiar acompanha pelo celular dele, entrando com o código abaixo.':'Para o familiar responsável. Neste protótipo, tudo fica guardado só neste aparelho; na versão real, o celular do familiar recebe os avisos.'}</p>`}
-<div class="card"><h2>${ON?'Família conectada':'Responsável'}</h2>${ON?famOnline():`${S.resp?`<p style="font-size:1.15rem"><b>${esc(S.resp.nome)}</b> (${esc(S.resp.rel)})<br>${esc(S.resp.tel)}</p><p class="muted">Recebe o “acordei bem”, os alertas e as mensagens.</p><div class="btns"><button class="btn" data-act="desv">Desvincular</button></div>`:
+${famHome?avisosCard():''}<div class="card"><h2>${ON?'Família conectada':'Responsável'}</h2>${ON?famOnline():`${S.resp?`<p style="font-size:1.15rem"><b>${esc(S.resp.nome)}</b> (${esc(S.resp.rel)})<br>${esc(S.resp.tel)}</p><p class="muted">Recebe o “acordei bem”, os alertas e as mensagens.</p><div class="btns"><button class="btn" data-act="desv">Desvincular</button></div>`:
 `<p>Código de ${esc(S.nome)}: <b style="font-size:1.4rem;letter-spacing:.05em">${S.codigo}</b></p><p class="muted">Na versão real, o familiar digita esse código no app dele para se vincular.</p>
 <label class="f" for="rn">Nome do responsável</label><input class="t" id="rn" placeholder="Ex.: Ana">
 <label class="f" for="rr">Parentesco</label><select id="rr"><option>filha</option><option>filho</option><option>neta</option><option>neto</option><option>sobrinha</option><option>sobrinho</option><option>cuidador(a)</option><option>outro</option></select>
 <label class="f" for="rt">Telefone</label><input class="t" id="rt" inputmode="tel" placeholder="(11) 90000-0000">
 <div class="btns"><button class="btn p" data-act="vinc">${ic('users')} Vincular responsável</button></div>`}`}</div>
 <div class="card"><h2>Hoje</h2><p>${c==='bem'?'✔ Acordou bem':c==='mal'?'⚠ Pediu ajuda':'Ainda não deu o oi de hoje'}<br>Remédios: ${rt} de ${S.remedios.length} tomados<br>${P().item[0].toUpperCase()+P().item.slice(1)} nos jogos: ${pts()}</p></div>
-<div class="card"><h2>Mensagens de ${esc(S.nome)}</h2>${de.length?de.slice(0,8).map(msgHtml).join(''):'<p class="muted">Nada ainda.</p>'}</div>
+<div class="card"><h2>Mensagens de ${esc(S.nome)}</h2>${de.length?de.slice(0,8).map(m=>msgHtml(m)).join(''):'<p class="muted">Nada ainda.</p>'}
+${(()=>{const fm=S.msgs.filter(m=>m.de==='familia').reverse();return fm.length?`<details class="enviados"><summary><b>Recados que a família mandou (${fm.length})</b></summary>${fm.slice(0,20).map(m=>msgHtml(m)).join('')}</details>`:''})()}</div>
 <div class="card"><h2>Mandar recado</h2><label class="f" for="fq">Quem está mandando</label><input class="t" id="fq" value="${esc(S.resp?S.resp.nome+' ('+S.resp.rel+')':'')}" placeholder="Ex.: Ana (filha)">
 <label class="f" for="ft">Texto</label><textarea id="ft" placeholder="Escreva um recado carinhoso"></textarea>
 <div class="btns"><button class="btn p" data-act="frec">Mandar texto</button>${ON?`<button class="btn" id="frecbtn">${ic('mic')} Gravar áudio aqui</button>`:''}<label class="btn" style="cursor:pointer">${ic('mic')} Mandar áudio<input type="file" id="faud" accept="audio/*" capture style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>
@@ -612,6 +643,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='reset'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para confirmar';return}if(ON)await sb.auth.signOut();try{localStorage.removeItem('cs-app')}catch(x){}S=JSON.parse(JSON.stringify(DEF));applyFont();view='boas';return render()}
 });
 app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='avisos'){t.disabled=true;const ok=await inscrever(true).catch(()=>false);t.disabled=false;if(ok){toast('Pronto! Os avisos vão chegar neste celular.');render()}return}
  if(t.id==='rec')return gravar(t,'idoso');if(t.id==='frecbtn')return gravar(t,'familia');
  if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';if(CRIANDO)return;CRIANDO=true;t.disabled=true;t.textContent='Preparando…';
   let {data:{session:ses0}}=await sb.auth.getSession();let r={data:{user:ses0&&ses0.user},error:null};

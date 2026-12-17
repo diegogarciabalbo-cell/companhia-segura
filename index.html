@@ -121,17 +121,17 @@ function applyFont(){document.documentElement.style.setProperty('--fs',[17,19,22
 applyFont();
 
 /* ---------- versão online (Supabase) ---------- */
-const CFG=window.CS_CONFIG||null;let sb=null,ON=false,PRONTO=true,ME_ID=null;
+const CFG=window.CS_CONFIG||null;let sb=null,ON=false,PRONTO=true,ME_ID=null,CRIANDO=false;
 if(CFG&&window.supabase){try{sb=supabase.createClient(CFG.url,CFG.key);ON=true;PRONTO=false}catch(e){ON=false}}
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtQ=t=>{const d=new Date(t),h=new Date(),hh=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===h.toDateString()?'hoje, '+hh:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+', '+hh};
 async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is_anonymous;
  const {data}=await sb.from('cs_membros').select('casa_id,papel,nome').eq('user_id',ME_ID).limit(1);
- if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;save();await carregar()}else{S.casa=null;save()}}
+ if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;save();await carregar()}else if(!CRIANDO){S.casa=null;save()}}
 async function onInit(){if(!ON)return;
  try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
  PRONTO=true;
- sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!S.casa)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!ses.user.is_anonymous&&!S.casa&&!CRIANDO)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
  setInterval(()=>{if(S.casa&&!document.hidden)carregar()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.casa)carregar()});
  if(!S.casa&&ME_ID&&!S.anon)view='famcodigo';render()}
@@ -613,10 +613,11 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
 });
 app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='rec')return gravar(t,'idoso');if(t.id==='frecbtn')return gravar(t,'familia');
- if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';t.disabled=true;t.textContent='Preparando…';
-  const r=await sb.auth.signInAnonymously();if(r.error){t.disabled=false;t.textContent='Começar';return toast('Não deu para começar agora. Confira a internet.')}
-  const k=await sb.rpc('cs_criar_casa',{p_nome:nm,p_mascote:S.mascote});if(k.error){t.disabled=false;t.textContent='Começar';return toast('Não deu para criar agora. Tente de novo.')}
-  ME_ID=r.data.user.id;S.casa=k.data[0].casa_id;S.codigo=k.data[0].codigo;S.papel='idoso';S.nome=nm;S.msgs=[];S.remedios=[];S.fotos=[];S.resp=null;save();await carregar();view='home';return render()}
+ if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';if(CRIANDO)return;CRIANDO=true;t.disabled=true;t.textContent='Preparando…';
+  let {data:{session:ses0}}=await sb.auth.getSession();let r={data:{user:ses0&&ses0.user},error:null};
+  if(!ses0){r=await sb.auth.signInAnonymously()}if(r.error||!r.data.user){CRIANDO=false;t.disabled=false;t.textContent='Começar';return toast('Não deu para começar agora. Confira a internet.')}
+  const k=await sb.rpc('cs_criar_casa',{p_nome:nm,p_mascote:S.mascote});if(k.error){CRIANDO=false;t.disabled=false;t.textContent='Começar';return toast('Não deu para criar agora. Tente de novo.')}
+  ME_ID=r.data.user.id;S.casa=k.data[0].casa_id;S.codigo=k.data[0].codigo;S.papel='idoso';S.nome=nm;S.msgs=[];S.remedios=[];S.fotos=[];S.resp=null;save();await carregar();CRIANDO=false;view='home';return render()}
  if(t.id==='flink'){const em=$('fem').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return toast('Confira o e-mail.');t.disabled=true;
   const r=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});t.disabled=false;
   $('fmsg').innerHTML=r.error?'<p style="color:var(--red)"><b>Não deu para mandar agora.</b> Espere um minuto e tente de novo.</p>':'<div class="msg me"><b>Pronto! Abra o seu e-mail</b> e toque no link “Entrar”. Ele volta para este app.</div>';return}

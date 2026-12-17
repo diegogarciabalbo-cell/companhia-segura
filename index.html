@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#9a4a1f">
 <meta name="description" content="Companhia Segura: companhia, remédios, recados da família e jogos calmos para pessoas idosas. Gratuito e sem anúncios.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Companhia Segura">
+<meta property="og:title" content="Companhia Segura">
+<meta property="og:description" content="Recados e áudios da família, lembrete de remédio, ajuda contra golpes e jogos calmos, dominó incluído. Grátis e sem anúncios.">
+<meta property="og:url" content="https://diegogarciabalbo-cell.github.io/companhia-segura/">
+<meta property="og:image" content="https://diegogarciabalbo-cell.github.io/companhia-segura/compartilhar.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -135,6 +144,7 @@ async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is
 async function onInit(){if(!ON)return;
  try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
  PRONTO=true;
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(S.casa)inscrever(false).catch(()=>{});
  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.cs==='push')carregar()});
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!ses.user.is_anonymous&&!S.casa&&!CRIANDO)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
@@ -142,14 +152,15 @@ async function onInit(){if(!ON)return;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.casa)carregar()});
  if(!S.casa&&ME_ID&&!S.anon)view='famcodigo';render()}
 async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date();desde.setHours(0,0,0,0);
- const [casa,mem,rem,tom,chk,msg,fot]=await Promise.all([
+ const [casa,mem,rem,tom,chk,msg,fot,dmc]=await Promise.all([
   sb.from('cs_casas').select('nome,mascote,codigo').eq('id',c).maybeSingle(),
   sb.from('cs_membros').select('user_id,papel,nome,parentesco,telefone').eq('casa_id',c),
   sb.from('cs_remedios').select('id,nome,hora').eq('casa_id',c).order('hora'),
   sb.from('cs_remedio_tomado').select('remedio_id').eq('casa_id',c).eq('dia',hojeISO()),
   sb.from('cs_checkins').select('status,motivo,criado_em').eq('casa_id',c).gte('criado_em',desde.toISOString()).order('criado_em',{ascending:false}).limit(1),
   sb.from('cs_mensagens').select('*').eq('casa_id',c).order('criado_em',{ascending:false}).limit(60),
-  sb.from('cs_fotos').select('id,path,legenda').eq('casa_id',c).order('id')]);
+  sb.from('cs_fotos').select('id,path,legenda').eq('casa_id',c).order('id'),
+  sb.from('cs_domino').select('id,nome_a,jogador_a').eq('casa_id',c).eq('status','aguardando').neq('jogador_a',ME_ID||'00000000-0000-0000-0000-000000000000').order('criado_em',{ascending:false}).limit(1)]);
  if(casa.error)return;if(!casa.data){S.casa=null;save();render();return}
  S.nome=casa.data.nome;S.mascote=casa.data.mascote;S.codigo=casa.data.codigo;
  S.membros=mem.data||[];const fam=S.membros.filter(m=>m.papel==='familia');S.resp=fam.length?{nome:fam[0].nome||'Família',rel:fam[0].parentesco||'',tel:fam[0].telefone||''}:null;
@@ -160,6 +171,7 @@ async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date()
  const antes=new Set((S.msgs||[]).map(x=>String(x.id)));S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
  avisarNovos(antes);
  const fs=fot.data||[];let ur=[];if(fs.length){const {data:u}=await sb.storage.from('cs-fotos').createSignedUrls(fs.map(f=>f.path),3600);ur=u||[]}
+ S.convite=dmc&&dmc.data&&dmc.data[0]?{id:dmc.data[0].id,nome:dmc.data[0].nome_a}:null;
  S.fotos=fs.map((f,i)=>({id:f.id,path:f.path,src:(ur[i]&&ur[i].signedUrl)||'',leg:f.legenda||''}));save();
  const ae=document.activeElement;if(['home','recados','remedio','familia'].includes(view)&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
 const falhou=()=>toast('Não deu para salvar agora. Confira a internet e tente de novo.');
@@ -196,7 +208,11 @@ function avisosCard(){if(!ON||!S.casa||S.avisos)return '';
  if(ehIOS&&!ehApp)return `<div class="card aviso-card"><h3>Receber avisos no iPhone</h3><p>No iPhone, os avisos só chegam com o app na Tela de Início: toque em <b>Compartilhar</b> (o quadrado com a seta), depois em <b>Adicionar à Tela de Início</b>, e abra o app pelo ícone novo.</p></div>`;
  if(!podePush())return '';
  return `<div class="card aviso-card"><h3>${S.papel==='familia'?'Receber avisos de '+esc(S.nome):'Receber avisos dos recados'}</h3><p>${S.papel==='familia'?'O celular avisa quando chegar mensagem ou pedido de ajuda, mesmo com o app fechado.':'O celular avisa quando a família mandar um recado, mesmo com o app fechado.'}</p><div class="btns"><button class="btn p" id="avisos">${ic('spk')} Ativar avisos</button></div></div>`}
-let JA=false;
+let JA=false,INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(view==='home'||view==='familia')render()});
+function instalarCard(){if(!ON||ehApp||S.semInstalar)return '';
+ if(INST)return `<div class="card"><h3>Instalar o Companhia Segura</h3><p>Coloca o ícone na tela do celular, como um aplicativo.</p><div class="btns"><button class="btn p" id="instalar">Instalar o app</button><button class="btn" data-act="seminst">Agora não</button></div></div>`;
+ if(ehIOS)return `<div class="card"><h3>Deixar como app no iPhone</h3><p>Toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p><div class="btns"><button class="btn" data-act="seminst">Entendi</button></div></div>`;
+ return ''}
 function avisarNovos(antes){if(!JA){JA=true;return}const nv=S.msgs.filter(m=>!antes.has(String(m.id))&&m.de!==S.papel&&!String(m.id).startsWith('t'));if(!nv.length)return;
  const m=nv[nv.length-1];toast(m.alerta?`Atenção: ${m.quem||'alguém'} pediu ajuda`:`Chegou ${m.tipo==='audio'?'um áudio':'um recado'} de ${m.quem||(S.papel==='familia'?S.nome:'sua família')}`);
  try{navigator.vibrate&&navigator.vibrate(m.alerta?[300,120,300]:[150,80,150])}catch(e){}
@@ -232,7 +248,7 @@ function ditar(alvo,btn){if(!DIC){if(!SRec)return;if(btn._sr){btn._sr.stop();ret
 
 /* ---------- navegação ---------- */
 let view='home',arg=null;
-function go(v,a){pararFala();clearTimeout(tut.timer);view=v;arg=a;render();scrollTo(0,0)}
+function go(v,a){pararFala();clearTimeout(tut.timer);if(typeof domFechar==='function')domFechar();view=v;arg=a;render();scrollTo(0,0)}
 const back=(t='Voltar para o início',to='home')=>`<button class="back" data-go="${to}">${ic('back','width="26" height="26"')} ${t}</button>`;
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button></div>Companhia Segura · gratuito, sem anúncios e sem cadastro.${ON?'':'<br>Protótipo: nomes, horários e recados são exemplos.'}</footer>`}
@@ -275,13 +291,13 @@ V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.
 ${c?'':`<div class="row2">
 <button class="big g" data-act="bem"><span class="ic">${ic('smile')}</span><b>Acordei bem</b><span>A família fica sabendo</span></button>
 <button class="big r" data-go="naobem"><span class="ic">${ic('sad')}</span><b>Não estou bem</b><span>Peço ajuda</span></button></div>`}
-${avisosCard()}${ON&&S.papel==='idoso'&&!S.resp?`<div class="card" style="border-color:var(--brown)"><h3>Para sua família acompanhar</h3><p>Passe este código para um filho, neto ou cuidador: <b style="font-size:1.25rem">${esc(S.codigo||'')}</b></p></div>`:''}
+${ON&&S.convite?`<div class="card aviso-card"><h2>${esc(S.convite.nome)} quer jogar dominó com você!</h2><div class="btns"><button class="btn gr" data-play="domino" style="min-height:64px;font-size:1.15rem">Jogar agora</button></div></div>`:''}${avisosCard()}${ON&&S.papel==='idoso'&&!S.resp?`<div class="card" style="border-color:var(--brown)"><h3>Para sua família acompanhar</h3><p>Passe este código para um filho, neto ou cuidador: <b style="font-size:1.25rem">${esc(S.codigo||'')}</b></p></div>`:''}
 <button class="big o" data-go="recados"><span class="ic">${ic('mail')}</span><span><b>Recados da família${nr?` (${nr} novo${nr>1?'s':''})`:''}</b><span>Ouça, leia e responda</span></span></button>
 <button class="big" data-go="enviar"><span class="ic">${ic('mic')}</span><span><b>Mandar mensagem</b><span>Grave um áudio ou fale, sem digitar</span></span></button>
 <button class="big" data-go="remedio"><span class="ic">${ic('pill')}</span><span><b>Meu remédio</b><span>${rt} de ${S.remedios.length} tomados hoje</span></span></button>
 <button class="big" data-go="jogos"><span class="ic">${ic('dice')}</span><span><b>Jogar</b><span>Jogos calmos, sem pressa</span></span></button>
 <button class="big r" data-go="golpe"><span class="ic">${ic('alert')}</span><span><b>Recebi algo estranho</b><span>Mensagem ou ligação suspeita</span></span></button>
-${foot()}`};
+${instalarCard()}${foot()}`};
 
 V.naobem=()=>`${back()}<h1>Não está bem?</h1><p class="muted" style="margin:6px 0 12px">Toque no que mais combina. Vamos avisar ${S.resp?esc(S.resp.nome):'sua família'}.</p>
 ${[['ligar','phone','Quero que alguém me ligue'],['dor','sad','Estou sentindo dor'],['caí','alert','Caí ou me machuquei'],['triste','users','Estou triste ou sozinho(a)']].map(([k,i,t])=>`<button class="big" data-nb="${t}"><span class="ic">${ic(i)}</span><b>${t}</b></button>`).join('')}
@@ -331,7 +347,7 @@ V.golpe=()=>`${back()}<h1>Recebi algo estranho</h1><p style="font-size:1.15rem">
 V.familia=()=>{const rt=S.remedios.filter(r=>r.ok===hoje()).length,c=S.check.d===hoje()?S.check.s:'',de=S.msgs.filter(m=>m.de==='idoso').slice().reverse();
  const famHome=ON&&S.papel==='familia';
  return `${famHome?`<p class="note">Companhia Segura · área da família</p><h1>Olá${S.meuNome?', '+esc(S.meuNome):''}!</h1><p class="muted" style="margin:6px 0">Acompanhando ${esc(S.nome)}. Atualiza sozinho a cada 30 segundos.</p>`:`${back()}<h1>Área da família</h1><p class="muted" style="margin:6px 0">${ON?'Para o familiar responsável. O familiar acompanha pelo celular dele, entrando com o código abaixo.':'Para o familiar responsável. Neste protótipo, tudo fica guardado só neste aparelho; na versão real, o celular do familiar recebe os avisos.'}</p>`}
-${famHome?avisosCard():''}<div class="card"><h2>${ON?'Família conectada':'Responsável'}</h2>${ON?famOnline():`${S.resp?`<p style="font-size:1.15rem"><b>${esc(S.resp.nome)}</b> (${esc(S.resp.rel)})<br>${esc(S.resp.tel)}</p><p class="muted">Recebe o “acordei bem”, os alertas e as mensagens.</p><div class="btns"><button class="btn" data-act="desv">Desvincular</button></div>`:
+${famHome?avisosCard():''}${famHome&&S.convite?`<div class="card aviso-card"><h2>${esc(S.convite.nome)} quer jogar dominó com você!</h2><div class="btns"><button class="btn gr" data-play="domino">Jogar agora</button></div></div>`:''}${famHome?`<button class="big g" data-play="domino"><span class="ic">${ic('dice')}</span><span><b>Jogar dominó com ${esc(S.nome)}</b><span>Cada um no seu celular</span></span></button>`:''}<div class="card"><h2>${ON?'Família conectada':'Responsável'}</h2>${ON?famOnline():`${S.resp?`<p style="font-size:1.15rem"><b>${esc(S.resp.nome)}</b> (${esc(S.resp.rel)})<br>${esc(S.resp.tel)}</p><p class="muted">Recebe o “acordei bem”, os alertas e as mensagens.</p><div class="btns"><button class="btn" data-act="desv">Desvincular</button></div>`:
 `<p>Código de ${esc(S.nome)}: <b style="font-size:1.4rem;letter-spacing:.05em">${S.codigo}</b></p><p class="muted">Na versão real, o familiar digita esse código no app dele para se vincular.</p>
 <label class="f" for="rn">Nome do responsável</label><input class="t" id="rn" placeholder="Ex.: Ana">
 <label class="f" for="rr">Parentesco</label><select id="rr"><option>filha</option><option>filho</option><option>neta</option><option>neto</option><option>sobrinha</option><option>sobrinho</option><option>cuidador(a)</option><option>outro</option></select>
@@ -363,6 +379,7 @@ V.ajustes=()=>`${back()}<h1>Ajustes</h1>
 
 /* ---------- jogos ---------- */
 const JOGOS=[
+ {id:'domino',t:'Dominó',d:'Com a família, cada um na sua casa, ou contra o computador',g:'jun'},
  {id:'garrafas',t:'Garrafas coloridas',d:'Junte cada cor numa garrafa só',g:'50'},
  {id:'sudoku',t:'Sudoku',d:'Números sem repetir',g:'50'},
  {id:'perguntas',t:'Perguntas',d:'Perguntas para exercitar a memória',g:'50'},
@@ -371,6 +388,7 @@ const JOGOS=[
  {id:'memoria',t:'Memória da família',d:'Ache os pares das fotos de quem você ama',g:'70'},
  {id:'caca',t:'Caça-palavras',d:'Frutas, comidas de vó, bichos',g:'70'}];
 V.jogos=()=>`${back()}<h1>Jogar</h1><p class="muted" style="margin:6px 0">Escolha um jogo, sem pressa. Antes de começar, um vídeo curto mostra como se joga.${P().nome?` Terminou um jogo, ${P().o} ganha ${P().item}.`:''}</p>
+${ON?`<h3 style="margin-top:18px">Para jogar junto</h3>${JOGOS.filter(j=>j.g==='jun').map(jb).join('')}`:''}
 <h3 style="margin-top:18px">Desafio 50+ · para pensar um pouco mais</h3>${JOGOS.filter(j=>j.g==='50').map(jb).join('')}
 <h3 style="margin-top:18px">Tranquilo 70+ · para relaxar</h3>${JOGOS.filter(j=>j.g==='70').map(jb).join('')}`;
 const jb=j=>`<button class="big" data-tut="${j.id}"><span class="ic">${ic('dice')}</span><span><b>${j.t}</b><span>${j.d}</span></span></button>`;
@@ -393,6 +411,10 @@ const TUT={
   {t:'As cartas ficam viradas para baixo.',v:()=>`<div class="tm">${'<i></i>'.repeat(8)}</div>`},
   {t:'Toque em duas cartas para ver o que tem embaixo.',v:()=>`<div class="tm"><i class="up">🍌</i><i></i><i></i><i class="up">🍇</i>${'<i></i>'.repeat(4)}</div><span class="hand" style="--x:80%;--y:30%"></span>`},
   {t:'Se forem iguais, ficam abertas e a foto aparece grande, com a lembrança daquele momento. Se não, viram de novo.',v:()=>`<div class="tm"><i class="up ok">🍌</i><i></i><i class="up ok">🍌</i><i></i>${'<i></i>'.repeat(4)}</div>`}],
+ domino:[{t:'Cada jogador recebe 7 peças. Quem tem a maior dupla começa.',v:()=>`<div class="dmao">${dmTile(6,6,1)}${dmTile(2,5,1)}${dmTile(1,3,1)}</div>`},
+  {t:'Na sua vez, toque numa peça que tenha o mesmo número de uma das pontas da mesa. As peças que servem ficam acesas.',v:()=>`<div class="dmesa">${dmTile(3,6)}${dmTile(6,6)}${dmTile(6,4)}</div><div class="dmao" style="margin-top:12px">${dmTile(4,2,1,'ok')}${dmTile(1,5,1)}</div><span class="hand" style="--x:44%;--y:70%"></span>`},
+  {t:'Não tem peça que sirva? Toque em Comprar até aparecer uma. Se o monte acabar, passe a vez.',v:()=>`<div class="tq"><i class="ok">Comprar do monte</i><i>Passar a vez</i></div>`},
+  {t:'Ganha quem acabar com as peças primeiro. Se ninguém conseguir jogar, ganha quem tiver menos pontos na mão.',v:()=>`<div class="tq"><b>Você ganhou!</b><i class="ok">Jogar de novo</i></div>`}],
  corrida:[{t:'O Caramelo corre pela rua com a matilha. Use os botões Esquerda e Direita para trocar de pista.',v:()=>`<div class="tq"><b>Matilha: 5 cães</b><i>◀ Esquerda</i><i>Direita ▶</i></div><span class="hand" style="--x:70%;--y:70%"></span>`},
   {t:'Aparecem portões com contas. Passe pelo que deixa a matilha maior: ×2 com 5 cães vira 10.',v:()=>`<div class="tw2" style="grid-template-columns:repeat(3,70px)"><i>×2</i><i style="background:#fdecea">−3</i><i>+4</i></div><p class="tc">5 × 2 = 10 cães</p><span class="hand" style="--x:30%;--y:40%"></span>`},
   {t:'Desvie dos caixotes e pegue os ossinhos. Quando os gatos aparecerem, sua matilha precisa ser maior que a turma deles.',v:()=>`<div class="tq"><b>12 cães × 7 gatos</b><i class="ok">Os gatos fugiram!</i></div>`},
@@ -592,11 +614,75 @@ function kHtml(){return `<div class="lvls">${lvNav(C3META.length,K.lv,S.prog.c3|
 <div class="kg">${K.b.map((v,i)=>`<button class="kc ${K.sel===i?'sel':''} ${K.hint.includes(i)?'hint':''}" data-kc="${i}" style="background:${C3[v][0]}" aria-label="Peça ${C3[v][1]}">${C3[v][1]}</button>`).join('')}</div>
 <p class="gm">${esc(K.msg)}</p><div class="btns"><button class="btn" data-ka="hint">${ic('bulb')} Dica</button>${K.sel>=0?'<button class="btn" data-ka="cancel">Cancelar</button>':''}</div>
 ${K.won?winBox(K.lv<C3META.length-1?`<button class="btn p" data-klv="${K.lv+1}">Próximo nível</button>`:`<button class="btn p" data-klv="${K.lv}">Jogar de novo</button>`):''}`}
+
+/* ----- Dominó (online, cada um na sua casa) ----- */
+const PIPS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const dmHalf=n=>`<i>${[0,1,2,3,4,5,6,7,8].map(k=>`<b class="${PIPS[n].includes(k)?'on':''}"></b>`).join('')}</i>`;
+function dmTile(a,b,vert,cls,attr){return `<span class="dm ${vert?'v':''} ${cls||''}" ${attr||''} aria-label="Peça ${a} e ${b}">${dmHalf(a)}${dmHalf(b)}</span>`}
+let DOM=null;
+function domFechar(){if(DOM){if(DOM.ch)try{sb.removeChannel(DOM.ch)}catch(e){}clearInterval(DOM.t)}DOM=null}
+async function domAbrir(){domFechar();DOM={lista:null,g:null,mao:[],sel:-1,ocupado:false,premiado:{}};renderGame();await domLista()}
+async function domLista(){if(!ON||!S.casa)return;const {data}=await sb.from('cs_domino').select('*').eq('casa_id',S.casa).in('status',['aguardando','jogando']).order('criado_em',{ascending:false}).limit(6);
+ if(!DOM)return;DOM.lista=data||[];const minha=DOM.lista.find(g=>g.status==='jogando'&&(g.jogador_a===ME_ID||g.jogador_b===ME_ID));
+ if(minha&&!DOM.g)return domEntrarTela(minha.id);if(view==='game'&&arg==='domino')renderGame();
+ clearInterval(DOM.t);DOM.t=setInterval(()=>{if(DOM&&!DOM.g)domLista()},5000)}
+async function domEntrarTela(id){DOM.g={id};clearInterval(DOM.t);await domCarregar();
+ try{DOM.ch=sb.channel('dom-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cs_domino',filter:'id=eq.'+id},()=>domCarregar()).subscribe()}catch(e){}
+ DOM.t=setInterval(()=>{if(DOM&&DOM.g&&!document.hidden)domCarregar()},4000)}
+async function domCarregar(){if(!DOM||!DOM.g)return;const id=DOM.g.id;
+ const [g,m]=await Promise.all([sb.from('cs_domino').select('*').eq('id',id).maybeSingle(),sb.from('cs_domino_maos').select('lado,pecas').eq('partida_id',id)]);
+ if(!DOM||!g.data)return;const antes=DOM.g&&DOM.g.atualizado_em;DOM.g=g.data;const mm=(m.data||[])[0];DOM.mao=mm?mm.pecas:[];DOM.eu=mm?mm.lado:(g.data.jogador_a===ME_ID?'a':'b');
+ if(antes&&antes!==g.data.atualizado_em&&g.data.vez===DOM.eu&&g.data.status==='jogando'){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+ if(g.data.status==='fim'&&g.data.vencedor===DOM.eu&&!DOM.premiado[id]){DOM.premiado[id]=1;pontos(5)}
+ if(view==='game'&&arg==='domino'){const y=scrollY;renderGame();scrollTo(0,y)}}
+const dmPontas=m=>m.length?[m[0][0],m[m.length-1][1]]:null;
+const dmCabe=(p,m)=>{const e=dmPontas(m);return !e||e.includes(p[0])||e.includes(p[1])};
+async function domRpc(fn,args){if(DOM.ocupado)return;DOM.ocupado=true;const r=await sb.rpc(fn,args);DOM.ocupado=false;
+ if(r.error){toast(/vez/.test(r.error.message)?'Ainda não é a sua vez.':/encaixa/.test(r.error.message)?'Essa peça não encaixa aí.':/começou/.test(r.error.message)?'Essa partida já começou.':'Não deu agora. Tente de novo.');await (DOM.g?domCarregar():domLista());return null}
+ return r}
+async function domJogar(i,lado){const p=DOM.mao[i];DOM.sel=-1;if(await domRpc('cs_domino_jogar',{p_id:DOM.g.id,p_x:p[0],p_y:p[1],p_lado:lado}))await domCarregar()}
+function domHtml(){if(!ON)return '<div class="card"><p>O Dominó com a família funciona no app online.</p></div>';
+ if(!DOM)return '<p class="note">Carregando…</p>';
+ if(!DOM.g){const L=DOM.lista;if(!L)return '<p class="note">Carregando…</p>';
+  const convite=L.find(g=>g.status==='aguardando'&&g.jogador_a!==ME_ID),meu=L.find(g=>g.status==='aguardando'&&g.jogador_a===ME_ID);
+  return `${convite?`<div class="card aviso-card"><h2>${esc(convite.nome_a)} quer jogar com você!</h2><div class="btns"><button class="btn gr" data-dm="entrar" data-dmid="${convite.id}" style="min-height:64px;font-size:1.15rem">Entrar na partida</button></div></div>`:''}
+  ${meu?`<div class="card"><h2>Esperando alguém da família entrar…</h2><p class="muted">Mandamos um recado avisando. Assim que alguém entrar, o jogo começa sozinho.</p><div class="btns"><button class="btn" data-dm="cancelar" data-dmid="${meu.id}">Cancelar convite</button></div></div>`:''}
+  <button class="big g" data-dm="familia"><span class="ic">${ic('users')}</span><span><b>Jogar com a família</b><span>Cada um no seu celular, na sua casa</span></span></button>
+  <button class="big" data-dm="robo"><span class="ic">${ic('dice')}</span><span><b>Jogar contra o computador</b><span>Para treinar quando não tiver ninguém</span></span></button>`}
+ const g=DOM.g,eu=DOM.eu,ele=eu==='a'?'b':'a',nomeEle=(eu==='a'?g.nome_b:g.nome_a)||'Família',qtdEle=eu==='a'?g.qtd_b:g.qtd_a,minha=g.status==='jogando'&&g.vez===eu;
+ const m=g.mesa||[],pe=dmPontas(m),tem=DOM.mao.some(p=>dmCabe(p,m));
+ if(g.status==='aguardando')return `<div class="card"><h2>Esperando alguém entrar…</h2></div>`;
+ let topo;if(g.status==='fim'){const ganhei=g.vencedor===eu,emp=g.vencedor==='empate';
+  topo=`<div class="card dmfim ${ganhei?'win':''}"><h2>${g.motivo==='cancelado'?'Partida cancelada':emp?'Empate!':ganhei?'Você ganhou!':nomeEle+' ganhou'}</h2><p>${esc(g.ultima||'')}</p>${ganhei?`<p><b>${P().nome?P().O+' ganhou 5 '+P().item+'!':'+5 estrelas!'}</b></p>`:''}
+  <div class="btns"><button class="btn p" data-dm="${g.robo?'robo':'familia'}">Jogar de novo</button><button class="btn" data-dm="lista">Outras opções</button></div></div>`}
+ else topo=`<div class="dmvez ${minha?'eu':''}">${minha?'Sua vez!':'Vez de '+esc(nomeEle)}</div>`;
+ const outro=`<div class="dmoutro"><b>${esc(nomeEle)}</b> · ${qtdEle} peça${qtdEle===1?'':'s'}<div class="dcostas">${'<span></span>'.repeat(Math.min(qtdEle,14))}</div><span class="muted">Monte: ${g.monte}</span></div>`;
+ const mesa=m.length?`<div class="dmesa">${m.map((p,i)=>dmTile(p[0],p[1],p[0]===p[1],(i===0?'ponta ':'')+(i===m.length-1?'ponta':''))).join('')}</div><p class="muted dmpontas">Pontas: <b>${pe[0]}</b> e <b>${pe[1]}</b></p>`:`<div class="dmesa vazia">${minha?'Mesa vazia: jogue qualquer peça.':'Mesa vazia.'}</div>`;
+ let escolha='';if(DOM.sel>=0&&minha){const p=DOM.mao[DOM.sel];escolha=`<div class="card"><p><b>Onde colocar ${p[0]}|${p[1]}?</b></p><div class="btns"><button class="btn p" data-dm="lado" data-dl="e">◀ Na ponta ${pe[0]}</button><button class="btn p" data-dm="lado" data-dl="d">Na ponta ${pe[1]} ▶</button><button class="btn" data-dm="desfaz">Cancelar</button></div></div>`}
+ const acoes=g.status==='jogando'&&minha&&!tem?`<div class="btns">${g.monte>0?`<button class="btn gr" data-dm="comprar" style="min-height:64px;font-size:1.15rem">Comprar do monte</button>`:`<button class="btn p" data-dm="passar" style="min-height:64px;font-size:1.15rem">Passar a vez</button>`}</div><p class="muted">Nenhuma peça sua serve agora.</p>`:'';
+ return `${topo}${outro}${mesa}<p class="muted">${esc(g.status==='fim'?'':(g.ultima||''))}</p>${escolha}${acoes}
+ <h3 style="margin-top:14px">Suas peças</h3><div class="dmao">${DOM.mao.map((p,i)=>dmTile(p[0],p[1],1,(minha&&dmCabe(p,m)?'ok':'')+(DOM.sel===i?' sel':''),`role="button" tabindex="0" data-dmp="${i}"`)).join('')}</div>
+ ${g.status==='jogando'?'<div class="btns" style="margin-top:18px"><button class="btn" data-dm="sair">Sair da partida</button></div>':''}`}
+async function domAcao(t){const a=t.dataset.dm;
+ if(a==='robo'||a==='familia'){domFechar();DOM={lista:[],g:null,mao:[],sel:-1,ocupado:false,premiado:{}};const r=await domRpc('cs_domino_criar',{p_robo:a==='robo'});if(!r)return;
+  if(a==='familia'){toast('Convite mandado para a família!');return domLista()}return domEntrarTela(r.data)}
+ if(a==='entrar'){const id=+t.dataset.dmid;if(await domRpc('cs_domino_entrar',{p_id:id}))return domEntrarTela(id);return}
+ if(a==='cancelar'){await domRpc('cs_domino_sair',{p_id:+t.dataset.dmid});return domLista()}
+ if(a==='lista'){domFechar();return domAbrir()}
+ if(a==='sair'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para sair';return}await domRpc('cs_domino_sair',{p_id:DOM.g.id});return domCarregar()}
+ if(a==='comprar'){if(await domRpc('cs_domino_comprar',{p_id:DOM.g.id}))await domCarregar();return}
+ if(a==='passar'){if(await domRpc('cs_domino_passar',{p_id:DOM.g.id}))await domCarregar();return}
+ if(a==='lado'){return domJogar(DOM.sel,t.dataset.dl)}
+ if(a==='desfaz'){DOM.sel=-1;return renderGame()}}
+function domPeca(i){const g=DOM.g;if(!g||g.status!=='jogando'||g.vez!==DOM.eu)return toast('Espere a sua vez.');const p=DOM.mao[i],m=g.mesa||[];
+ if(!dmCabe(p,m))return toast('Essa peça não serve agora. Procure uma com '+dmPontas(m).join(' ou ')+'.');
+ const pe=dmPontas(m);if(!pe)return domJogar(i,'d');
+ const e=p.includes(pe[0]),d=p.includes(pe[1]);if(e&&d&&pe[0]!==pe[1]){DOM.sel=i;return renderGame()}return domJogar(i,d?'d':'e')}
 function winBox(extra){const p=P();return `<div class="card" style="border-color:var(--green);background:var(--greenbg)"><div class="mascot" style="margin:0">${p.art?p.art.replace('class="pet"','class="pet" style="width:72px;height:72px"'):''}<div><h3>${p.nome?`${p.O} ganhou 3 ${p.item}!`:'Você ganhou 3 estrelas!'} Hoje já são ${pts()}.</h3><div class="btns">${extra}<button class="btn" data-go="jogos">Outros jogos</button></div></div></div></div>`}
-V.game=()=>{const j=JOGOS.find(x=>x.id===arg);const body={corrida:()=>`<iframe id="corr" src="corrida.html" title="Corrida do Caramelo" style="width:100%;height:820px;border:0;display:block;margin-top:10px"></iframe>`,c3:kHtml,garrafas:gHtml,sudoku:suHtml,perguntas:pqHtml,memoria:meHtml,caca:cpHtml}[arg]();
+V.game=()=>{const j=JOGOS.find(x=>x.id===arg);const body={domino:domHtml,corrida:()=>`<iframe id="corr" src="corrida.html" title="Corrida do Caramelo" style="width:100%;height:820px;border:0;display:block;margin-top:10px"></iframe>`,c3:kHtml,garrafas:gHtml,sudoku:suHtml,perguntas:pqHtml,memoria:meHtml,caca:cpHtml}[arg]();
  return `${back('Voltar para os jogos','jogos')}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1>${j.t}</h1><button class="btn" data-tut="${arg}">${ic('play')} Ver o vídeo</button></div>${body}`};
 function renderGame(){if(view!=='game')return;if(arg==='corrida'&&$('corr'))return;app.innerHTML=V.game()}
-function startGame(id){view='game';arg=id;({corrida:()=>renderGame(),c3:()=>kStart(Math.min(S.prog.c3||0,C3META.length-1)),garrafas:()=>gStart(Math.min(S.prog.garrafas||0,DATA.garrafas.length-1)),sudoku:()=>suStart(Math.min(S.prog.sudoku||0,DATA.sudoku.length-1)),perguntas:pqStart,memoria:()=>meStart(0),caca:()=>cpStart(Math.min(S.prog.caca||0,CACA_N-1))})[id]();scrollTo(0,0)}
+function startGame(id){view='game';arg=id;({domino:()=>domAbrir(),corrida:()=>renderGame(),c3:()=>kStart(Math.min(S.prog.c3||0,C3META.length-1)),garrafas:()=>gStart(Math.min(S.prog.garrafas||0,DATA.garrafas.length-1)),sudoku:()=>suStart(Math.min(S.prog.sudoku||0,DATA.sudoku.length-1)),perguntas:pqStart,memoria:()=>meStart(0),caca:()=>cpStart(Math.min(S.prog.caca||0,CACA_N-1))})[id]();scrollTo(0,0)}
 
 /* ---------- render e eventos ---------- */
 function render(){if(ON&&!PRONTO){app.innerHTML='<p class="note">Carregando…</p>';return}
@@ -623,6 +709,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(d.delrem){if(ON)API.delRem(+d.delrem);S.remedios=S.remedios.filter(x=>x.id!=d.delrem);save();return render()}
  if(d.tut){if(!TUT[d.tut])return;view='tut';arg=d.tut;render();scrollTo(0,0);return}
  if(d.play){clearTimeout(tut.timer);pararFala();S.vistos[d.play]=1;save();return startGame(d.play)}
+ if(d.dm)return domAcao(t);
  if(d.kc)return kTap(+d.kc);if(d.klv)return kStart(+d.klv);if(d.ka){if(d.ka==='hint')kHint();else{K.sel=-1;renderGame()}return}
  if(d.gb)return gTap(+d.gb);if(d.g)return gAct(d.g);if(d.glv)return gStart(+d.glv);
  if(d.sc){SU.sel=SU.fix[+d.sc]?-1:+d.sc;return renderGame()}if(d.sn)return suNum(+d.sn);if(d.slv)return suStart(+d.slv);
@@ -635,6 +722,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='golpefam'){addMsg({de:'idoso',tipo:'texto',texto:'Recebi uma mensagem estranha. Pode me ajudar a conferir?'+($('gtxt')&&$('gtxt').value?' Mensagem: “'+$('gtxt').value.slice(0,400)+'”':''),alerta:true});toast('Avisamos sua família. Não responda a mensagem até falar com eles.');return}
  if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
  if(a==='desv'){S.resp=null;save();return render()}
+ if(a==='seminst'){S.semInstalar=true;save();return render()}
  if(a==='sair'){if(ON)await API.sair();S.casa=null;S.papel=null;save();view='entrar';return render()}
  if(a==='frec'){const tx=$('ft').value.trim();if(!tx)return toast('Escreva o recado.');addMsg({de:'familia',tipo:'texto',texto:tx,quem:$('fq').value.trim()||'Família'});toast('Recado mandado!');return render()}
  if(a==='addrem'){const n=$('rmn').value.trim();if(!n)return toast('Escreva o nome do remédio.');if(ON){API.addRem(n.slice(0,80),$('rmh').value||'09:00');$('rmn').value='';return toast('Remédio adicionado.')}S.remedios.push({id:Date.now(),nome:n,hora:$('rmh').value||'09:00',ok:''});S.remedios.sort((x,y)=>x.hora.localeCompare(y.hora));save();return render()}
@@ -643,6 +731,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='reset'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para confirmar';return}if(ON)await sb.auth.signOut();try{localStorage.removeItem('cs-app')}catch(x){}S=JSON.parse(JSON.stringify(DEF));applyFont();view='boas';return render()}
 });
 app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='instalar'&&INST){INST.prompt();const r=await INST.userChoice.catch(()=>null);INST=null;if(r&&r.outcome==='accepted')toast('Pronto! O app está na tela do celular.');return render()}
  if(t.id==='avisos'){t.disabled=true;const ok=await inscrever(true).catch(()=>false);t.disabled=false;if(ok){toast('Pronto! Os avisos vão chegar neste celular.');render()}return}
  if(t.id==='rec')return gravar(t,'idoso');if(t.id==='frecbtn')return gravar(t,'familia');
  if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';if(CRIANDO)return;CRIANDO=true;t.disabled=true;t.textContent='Preparando…';
@@ -662,6 +751,8 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)
  if(t.id==='gchk'){const tx=$('gtxt').value;if(!tx.trim())return toast('Cole ou fale a mensagem primeiro.');const f=SINAIS.filter(([re])=>re.test(tx)).map(x=>x[1]);
   $('gres').innerHTML=f.length?`<div class="msg" style="background:var(--redbg)"><h3 style="color:var(--red)">Cuidado: tem sinais de golpe</h3><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul><p>Não responda e não pague. Fale com sua família antes.</p></div>`
   :`<div class="msg"><h3>Não achei os sinais mais comuns</h3><p>Mas isso não garante que é seguro. Se pedir dinheiro ou dados, confirme com a família.</p></div>`}});
+app.addEventListener('click',e=>{const t=e.target.closest('[data-dmp]');if(t)domPeca(+t.dataset.dmp)});
+app.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-dmp]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();domPeca(+t.dataset.dmp)}});
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.leg!==undefined){const f=S.fotos[+t.dataset.leg];if(f){f.leg=t.value.slice(0,120);save();if(ON&&f.id){clearTimeout(legT);legT=setTimeout(()=>API.legenda(f.id,f.leg),800)}if(ME)ME.faces.forEach(x=>{if(x.img===f.src)x.leg=f.leg})}}});
 app.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
  if(t.id==='aud'){await addAudio(t.files[0],'idoso',S.nome);toast('Áudio mandado!');go('home')}
@@ -728,6 +819,19 @@ if(window.claude&&window.claude.use){claude.use('tts').then(t=>{TTS=t;if(t)rende
 .kg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:460px;margin:0 auto}
 .kc{aspect-ratio:1;border:0;border-radius:10px;color:#fff;font-size:1.4rem;padding:0}.kc.sel{outline:4px solid var(--ink);outline-offset:-4px;transform:scale(.9)}.kc.hint{animation:hn 1s infinite}
 .tw2 i.sel{outline:3px solid var(--ink)}
+.dm{display:inline-flex;background:#fffdf8;border:2px solid #3a2a1c;border-radius:8px;box-shadow:0 2px 0 rgba(0,0,0,.25);vertical-align:middle;flex:none}
+.dm i{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;width:30px;height:30px}.dm i+i{border-left:2px solid #3a2a1c}
+.dm b{border-radius:50%}.dm b.on{background:#24180f}
+.dm.v{flex-direction:column}.dm.v i{width:44px;height:44px;padding:6px;gap:3px}.dm.v i+i{border-left:0;border-top:2px solid #3a2a1c}
+.dmesa .dm.v i{width:30px;height:30px;padding:4px;gap:2px}
+.dm.ponta{border-color:var(--brown);box-shadow:0 0 0 3px var(--brown)}
+.dmao{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.dmao .dm{cursor:pointer;opacity:.55}.dmao .dm.ok{opacity:1;box-shadow:0 0 0 4px var(--green)}.dmao .dm.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--blue)}
+.stage .dmao .dm{opacity:1}
+.dmesa{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;background:#1f6b4a;border-radius:16px;padding:14px;min-height:90px;margin:10px 0}
+.dmesa.vazia{color:#e7f7ee;font-weight:700}.dmpontas{text-align:center}
+.dmvez{font-size:1.5rem;font-weight:700;text-align:center;padding:12px;border-radius:14px;background:var(--brownbg);margin:8px 0}.dmvez.eu{background:var(--green);color:#fff}
+.dmoutro{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.dcostas{display:flex;gap:3px}.dcostas span{width:12px;height:22px;border-radius:3px;background:var(--brown)}
+.dmfim.win{border-color:var(--green);background:var(--greenbg)}
 .wl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.wl span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}.wl span.f{text-decoration:line-through;color:var(--green);border-color:var(--green)}
 </style>
 </body>

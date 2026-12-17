@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#9a4a1f">
+<meta name="description" content="Companhia Segura: companhia, remédios, recados da família e jogos calmos para pessoas idosas. Gratuito e sem anúncios.">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Companhia Segura</title>
+<meta name="claude:search" content="Aplicativo de companhia para pessoas idosas, com botão de 'acordei bem', lembrete de remédio, recados e áudios da família, ajuda contra golpes e jogos calmos com explicação animada. Tem mascote opcional (cachorro, gato ou nenhum) e uma área para o familiar responsável. Visual creme e marrom, letras grandes e botões grandes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#1b140f);--card:light-dark(#ffffff,#2a2019);--ink:light-dark(#24180f,#f7ecdf);--soft:light-dark(#5b4636,#d8c6b4);--line:light-dark(#e6d6c3,#4a3a2e);--brown:light-dark(#9a4a1f,#e8945f);--brownbg:light-dark(#fdf0dc,#3a2a1c);--green:light-dark(#0f6b4a,#5fd3a0);--greenbg:light-dark(#e7f7ee,#173327);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fdecea,#3a1d1a);--blue:light-dark(#1d4f91,#8ab8ff);--fs:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0}h1{font-size:2rem}h2{font-size:1.45rem}h3{font-size:1.15rem}
+p{margin:.3rem 0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="icon" href="icone.svg">
+</head>
+<body>
+<style>
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+.note{font-size:.8rem;color:var(--soft);text-align:center;margin:0 0 10px}
+.back{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:700;font-size:1.1rem;padding:0 20px;margin-bottom:18px;position:sticky;top:8px;z-index:5}
+.big{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:16px 18px;margin:12px 0;min-height:88px}
+.big .ic{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--brownbg);color:var(--brown)}
+.big .ic svg{width:32px;height:32px}
+.big b{display:block;font-size:1.3rem}.big span{color:var(--soft)}
+.big.g{border-color:var(--green);background:var(--greenbg)}.big.g .ic{background:var(--green);color:#fff}
+.big.r{border-color:var(--red);background:var(--redbg)}.big.r .ic{background:var(--red);color:#fff}
+.big.o{border-color:var(--brown);background:var(--brownbg)}.big.o .ic{background:var(--brown);color:#fff}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row2 svg.pet{width:120px;height:120px}
+.row2 .big{margin:0;flex-direction:column;text-align:center;justify-content:center}
+.btn{min-height:56px;border-radius:16px;border:2px solid var(--brown);background:var(--card);color:var(--brown);font-weight:700;padding:8px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--brown);color:#fff}.btn.gr{border-color:var(--green);background:var(--green);color:#fff}.btn.rd{border-color:var(--red);background:var(--red);color:#fff}
+.btn svg{width:24px;height:24px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:16px;font-weight:700;z-index:50;max-width:92vw;text-align:center}
+label.f{display:block;font-weight:700;margin:12px 0 4px}
+input.t,textarea,select{width:100%;font-size:1rem;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+textarea{min-height:120px}
+.muted{color:var(--soft)}
+.mascot{display:flex;gap:14px;align-items:center;margin:14px 0}
+.mascot svg.pet{flex:none;width:110px;height:110px}
+.bubble{flex:1;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px;position:relative}
+.speak{border:0;background:none;color:var(--brown);font-weight:700;display:inline-flex;gap:6px;align-items:center;padding:6px 0;min-height:44px}
+.speak svg{width:22px;height:22px}
+footer{border-top:2px solid var(--line);margin-top:28px;padding-top:14px;text-align:center;color:var(--soft);font-size:.85rem}
+footer .lk{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+footer .lk button{border:0;background:none;color:var(--green);font-weight:700;text-decoration:underline;min-height:44px;font-size:1rem}
+.msg{border-radius:16px;padding:12px 14px;margin:8px 0;background:var(--brownbg)}
+.msg.me{background:var(--greenbg)}
+.msg small{display:block;color:var(--soft)}
+audio{width:100%;margin-top:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>window.CS_CONFIG={url:'https://wmgxqudfqbbbtcdqxobr.supabase.co',key:'sb_publishable_gZmQLLqoVLw7PLIrS6a_rg_CGOXIZsg'};</script>
+<main id="app" aria-live="polite"><p class="note">Carregando…</p></main>
+
+<script>
+{
+/* ---------- dados verificados (fases testadas por solucionador) ---------- */
+const DATA={"garrafas":[{"b":[[0,0,1,1],[1,1,0,0],[]],"m":3,"x":1},{"b":[[0,0,0,1],[1,0,1,1],[]],"m":4,"x":1},{"b":[[1,0,1,0],[0,1,0,1],[]],"m":7,"x":1},{"b":[[0,1,0,2],[1,1,2,2],[0,0,2,1],[],[]],"m":7,"x":1},{"b":[[2,1,2,1],[0,0,0,2],[1,1,0,2],[],[]],"m":7,"x":1},{"b":[[0,1,2,1],[1,0,0,2],[2,2,1,0],[],[]],"m":8,"x":1},{"b":[[0,0,1,0],[1,2,1,0],[2,1,2,2],[],[]],"m":9,"x":1},{"b":[[0,2,1,2],[2,1,0,1],[1,0,2,0],[],[]],"m":10,"x":1},{"b":[[1,1,3,0],[0,0,0,3],[3,2,1,3],[2,2,1,2],[],[]],"m":9,"x":1},{"b":[[2,1,2,0],[0,1,1,3],[0,3,3,1],[3,2,2,0],[],[]],"m":10,"x":1},{"b":[[3,1,2,3],[2,3,0,0],[2,0,1,1],[0,3,2,1],[],[]],"m":11,"x":1},{"b":[[0,1,1,3],[0,0,2,3],[3,0,1,3],[2,2,1,2],[],[]],"m":11,"x":1},{"b":[[1,1,2,0],[3,1,0,2],[0,3,1,3],[2,2,3,0],[],[]],"m":11,"x":1},{"b":[[1,3,0,3],[2,1,0,0],[2,3,3,1],[2,1,2,0],[],[]],"m":12,"x":1},{"b":[[0,3,0,2],[3,2,1,2],[1,0,0,1],[2,3,3,1],[],[]],"m":12,"x":1},{"b":[[1,0,1,2],[1,3,3,1],[2,3,0,0],[2,0,2,3],[],[]],"m":12,"x":1},{"b":[[4,1,0,0],[0,3,3,3],[2,1,3,0],[1,2,2,2],[1,4,4,4],[],[]],"m":9,"x":1},{"b":[[0,2,2,2],[3,1,4,4],[1,2,4,0],[1,1,0,4],[3,0,3,3],[],[]],"m":12,"x":1},{"b":[[0,3,3,0],[1,4,1,4],[2,2,0,0],[3,2,4,4],[1,3,1,2],[],[]],"m":13,"x":1},{"b":[[2,0,0,2],[0,1,3,3],[1,3,4,1],[4,1,4,2],[0,3,4,2],[],[]],"m":15,"x":1},{"b":[[0,2,4,3],[1,0,4,1],[0,3,3,2],[1,3,2,0],[2,4,1,4],[],[]],"m":16,"x":1},{"b":[[3,0,2,2],[4,0,2,1],[3,4,1,4],[2,0,1,3],[3,4,1,0],[],[]],"m":16,"x":1},{"b":[[0,1,3,1],[3,2,0,3],[1,4,0,2],[2,4,0,1],[4,4,2,3],[],[]],"m":16,"x":1},{"b":[[1,1,0,4],[4,3,2,4],[2,1,3,0],[3,0,2,3],[1,2,4,0],[],[]],"m":16,"x":1},{"b":[[3,4,3,0],[0,1,0,4],[2,1,2,0],[3,1,4,2],[2,3,4,1],[],[]],"m":18,"x":1},{"b":[[5,3,4,2],[1,2,5,0],[0,4,2,5],[1,3,3,3],[0,1,1,2],[4,4,0,5],[],[]],"m":16,"x":1},{"b":[[0,3,2,5],[2,4,0,4],[1,3,3,2],[5,2,0,5],[3,1,1,1],[4,4,5,0],[],[]],"m":16,"x":1},{"b":[[3,1,2,0],[3,3,0,5],[1,5,1,5],[2,0,2,1],[5,0,4,4],[2,3,4,4],[],[]],"m":17,"x":1},{"b":[[2,2,1,4],[5,1,5,5],[4,3,5,0],[0,4,4,2],[3,0,3,1],[2,1,3,0],[],[]],"m":18,"x":1},{"b":[[0,2,1,2],[1,2,0,3],[0,4,1,4],[5,5,5,0],[3,4,3,5],[2,1,4,3],[],[]],"m":18,"x":1},{"b":[[0,1,3,4],[4,2,5,5],[2,3,1,4],[5,2,0,1],[4,0,1,2],[3,3,5,0],[],[]],"m":18,"x":1},{"b":[[3,5,2,3],[2,3,5,1],[4,4,5,1],[2,0,0,4],[3,0,1,5],[1,0,4,2],[],[]],"m":18,"x":1},{"b":[[4,3,2,3],[1,5,0,2],[1,3,4,4],[2,5,0,4],[1,0,0,5],[2,1,3,5],[],[]],"m":19,"x":1},{"b":[[3,4,3,1],[2,4,2,0],[3,5,1,5],[1,0,2,1],[0,4,5,0],[2,3,4,5],[],[]],"m":25,"x":0},{"b":[[5,6,0,3],[6,3,0,0],[1,1,5,5],[4,2,2,1],[2,5,4,4],[1,0,2,6],[3,3,6,4],[],[]],"m":22,"x":0},{"b":[[1,3,4,5],[1,4,4,5],[1,6,1,3],[2,0,2,0],[4,5,2,0],[2,3,5,0],[3,6,6,6],[],[]],"m":25,"x":0},{"b":[[4,5,6,0],[3,6,1,0],[2,1,0,2],[1,2,6,5],[1,5,2,4],[3,3,0,4],[3,6,4,5],[],[]],"m":25,"x":0},{"b":[[5,3,0,2],[4,1,5,1],[3,2,6,5],[2,0,4,4],[6,2,0,0],[3,5,6,1],[4,3,6,1],[],[]],"m":26,"x":0},{"b":[[6,5,4,6],[3,2,2,1],[6,0,2,0],[1,0,5,3],[5,4,1,4],[3,2,6,5],[0,1,3,4],[],[]],"m":30,"x":0},{"b":[[1,5,6,3],[1,0,0,1],[0,2,6,5],[6,3,5,4],[2,4,1,4],[3,3,6,2],[0,2,4,5],[],[]],"m":31,"x":0},{"b":[[6,4,4,6],[0,6,1,0],[5,1,2,0],[5,4,6,3],[3,1,0,3],[4,5,2,2],[2,3,5,1],[],[]],"m":31,"x":0},{"b":[[3,0,6,3],[5,4,3,4],[0,1,4,4],[5,0,1,6],[2,2,3,6],[5,1,2,6],[0,1,2,5],[],[]],"m":32,"x":0},{"b":[[2,5,0,4],[7,3,3,7],[3,4,6,6],[3,5,2,2],[0,7,7,4],[0,4,1,1],[1,1,6,0],[5,6,5,2],[],[]],"m":23,"x":0},{"b":[[6,3,5,7],[1,0,6,3],[3,2,7,7],[2,6,3,4],[0,1,1,6],[2,0,1,7],[4,5,0,5],[5,2,4,4],[],[]],"m":28,"x":0},{"b":[[3,5,0,1],[2,2,7,4],[3,7,4,3],[5,6,1,6],[2,7,4,2],[0,1,6,0],[4,7,5,6],[5,3,1,0],[],[]],"m":30,"x":0},{"b":[[7,4,6,3],[0,3,6,0],[2,6,7,4],[2,4,5,1],[0,0,6,1],[3,5,5,2],[2,3,1,1],[5,4,7,7],[],[]],"m":31,"x":0},{"b":[[6,5,0,6],[6,1,5,7],[0,4,3,5],[0,3,5,0],[1,2,4,4],[1,4,1,6],[3,7,7,2],[7,2,3,2],[],[]],"m":31,"x":0},{"b":[[1,0,4,1],[3,1,2,0],[5,3,4,2],[6,2,4,6],[2,3,3,5],[7,6,5,7],[0,6,5,4],[7,0,7,1],[],[]],"m":33,"x":0},{"b":[[3,2,0,5],[4,6,1,3],[7,4,0,3],[3,5,0,1],[4,5,2,7],[6,2,6,4],[6,7,5,1],[0,7,1,2],[],[]],"m":35,"x":0},{"b":[[6,1,2,6],[5,5,7,2],[4,7,1,3],[2,4,7,0],[0,3,3,1],[0,5,3,2],[6,6,5,4],[1,0,4,7],[],[]],"m":38,"x":0}],"sudoku":[{"n":4,"br":2,"bc":2,"p":"4103234002303402","s":"4123234112343412"},{"n":4,"br":2,"bc":2,"p":"4032034132001400","s":"4132234132141423"},{"n":4,"br":2,"bc":2,"p":"4102230010230004","s":"4132234114233214"},{"n":4,"br":2,"bc":2,"p":"3102021000040031","s":"3142421313242431"},{"n":4,"br":2,"bc":2,"p":"0320204310040000","s":"4321214312343412"},{"n":4,"br":2,"bc":2,"p":"0000400200200134","s":"1243431234212134"},{"n":6,"br":2,"bc":3,"p":"013004250300165243032150040632326010","s":"613524254361165243432156541632326415"},{"n":6,"br":2,"bc":3,"p":"406052005461540620620140062534050200","s":"416352235461541623623145162534354216"},{"n":6,"br":2,"bc":3,"p":"005002010465023546040103231654604000","s":"465312312465123546546123231654654231"},{"n":6,"br":2,"bc":3,"p":"000354345016421003036401060005003602","s":"612354345216421563536421264135153642"},{"n":6,"br":2,"bc":3,"p":"006354054610620435430201003006000100","s":"216354354612621435435261143526562143"},{"n":6,"br":2,"bc":3,"p":"100006406510054020012600240365060200","s":"125436436512654123312654241365563241"},{"n":6,"br":2,"bc":3,"p":"000060306021162500500610243050005040","s":"421365356421162534534612243156615243"},{"n":6,"br":2,"bc":3,"p":"000000013420162034304200046001501000","s":"425163613425162534354216246351531642"},{"n":6,"br":2,"bc":3,"p":"042000600052400003000000314260065014","s":"542631631452456123123546314265265314"},{"n":6,"br":2,"bc":3,"p":"040120000030150003004000032014061050","s":"643125215436156243324561532614461352"},{"n":6,"br":2,"bc":3,"p":"000400300006020005530010010562600001","s":"261453345126124635536214413562652341"},{"n":6,"br":2,"bc":3,"p":"604020100000050600460350002064000200","s":"634125125436253641461352312564546213"},{"n":9,"br":3,"bc":3,"p":"630200009481076325295000600068702594529048000704500268000007850050463070006005432","s":"637254189481976325295381647368712594529648713714539268943127856852463971176895432"},{"n":9,"br":3,"bc":3,"p":"600000385189003246200008190006050024402830009815020673000904738060010400730285001","s":"647192385189573246253648197396751824472836519815429673521964738968317452734285961"},{"n":9,"br":3,"bc":3,"p":"000009030426003000379100020900360502005912840682470319298000700103600005007020193","s":"851249637426783951379156428914368572735912846682475319298531764143697285567824193"},{"n":9,"br":3,"bc":3,"p":"000036000001002000600840001800003090400289100903560084068705429000324065245690310","s":"594136278781952643632847951816473592457289136923561784368715429179324865245698317"},{"n":9,"br":3,"bc":3,"p":"001736009070092408529148603004375092032009000005021000090803500010000000003017006","s":"841736259376592418529148673164375892732489165985621734297863541618954327453217986"},{"n":9,"br":3,"bc":3,"p":"004000875508000900009000014090000650000370000752600000401090723620730008930210546","s":"314962875578143962269857314893421657146375289752689431481596723625734198937218546"}],"caca":[{"t":"Frutas","w":["BANANA","MANGA","CAJU","UVA","LARANJA","GOIABA"],"g":"TDGAUDSSEUITLVNGMPCMRAAAIFNAGIRMNHBPJOLAABCAHUILNNVENVIAEJGGJAJABCAAJPNCVAEPOFFAS","N":9},{"t":"Comidas de vó","w":["BOLO","PUDIM","CANJICA","PAMONHA","BROA","DOCE"],"g":"CUEGLUSUAAPPNNBROANPATONNJIJBMEBUPSFIEOGOOUOCCDNULSDFOAUHNOGISBELABHEMUJOVSDOCEVO","N":9},{"t":"Bichos","w":["GATO","CACHORRO","GALINHA","VACA","PATO","SAPO"],"g":"CVACAJCGHACACBCEAUCVIJRJPLLHMPVPDFISOMTHAMGNORDSTTRSHTRBDNOLOAJOIEDGATODSPAAUSAPO","N":9}]};
+
+/* ---------- ícones ---------- */
+const I={
+back:'<path d="M15 5l-7 7 7 7"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c2 2 5 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+sad:'<circle cx="12" cy="12" r="9"/><path d="M8.5 16c2-2 5-2 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+pill:'<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-40 12 12.5)"/><path d="M9 8l6 7"/>',
+dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/>',
+alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+spk:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>',
+play:'<path d="M7 4l13 8-13 8z"/>',pause:'<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+check:'<path d="M4 12l5 5L20 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4.5 5"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>',
+undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/>',
+photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>'};
+const ic=(n,s='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${s}>${I[n]}</svg>`;
+
+/* ---------- mascotes (desenho próprio) ---------- */
+const DOG=`<svg class="pet" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="30" ry="6" fill="#000" opacity=".08"/><path d="M38 70c0-14 10-22 22-22s22 8 22 22v24c0 8-6 12-22 12s-22-4-22-12z" fill="#c9843f"/><path d="M50 76c0-6 4-9 10-9s10 3 10 9v18c0 5-3 8-10 8s-10-3-10-8z" fill="#f3dfc1"/><path d="M84 86c10-2 14-12 10-20" stroke="#c9843f" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="42" r="24" fill="#c9843f"/><path d="M36 30c-8 2-10 18-4 26 4 4 8 0 8-6z" fill="#8a5426"/><path d="M84 30c8 2 10 18 4 26-4 4-8 0-8-6z" fill="#8a5426"/><ellipse cx="60" cy="52" rx="12" ry="9" fill="#f3dfc1"/><circle cx="51" cy="40" r="3" fill="#24180f"/><circle cx="69" cy="40" r="3" fill="#24180f"/><ellipse cx="60" cy="48" rx="4.5" ry="3.2" fill="#24180f"/><path d="M55 55c3 3 7 3 10 0" stroke="#24180f" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M44 66h32" stroke="#1f6f8b" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="71" r="4" fill="#e3b23c"/></svg>`;
+const CAT=`<svg class="pet" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="28" ry="6" fill="#000" opacity=".08"/><path d="M82 96c16 2 18-18 8-24" stroke="#8d8a86" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M40 72c0-13 9-20 20-20s20 7 20 20v22c0 8-6 12-20 12s-20-4-20-12z" fill="#8d8a86"/><path d="M51 78c0-5 4-8 9-8s9 3 9 8v17c0 5-3 7-9 7s-9-2-9-7z" fill="#efe9e1"/><path d="M38 34L36 10l18 14z" fill="#8d8a86"/><path d="M82 34l2-24-18 14z" fill="#8d8a86"/><path d="M41 28l-1-11 8 7z" fill="#e7a9a0"/><path d="M79 28l1-11-8 7z" fill="#e7a9a0"/><circle cx="60" cy="44" r="23" fill="#8d8a86"/><path d="M50 24l3 8M60 22v8M70 24l-3 8" stroke="#6c6965" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="53" rx="11" ry="8" fill="#efe9e1"/><ellipse cx="51" cy="43" rx="3" ry="4" fill="#24180f"/><ellipse cx="69" cy="43" rx="3" ry="4" fill="#24180f"/><path d="M57 50h6l-3 3z" fill="#d9776b"/><path d="M60 53v3M60 56c-2 2-4 2-6 1M60 56c2 2 4 2 6 1" stroke="#24180f" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M40 52l-12-2M40 56l-12 2M80 52l12-2M80 56l12 2" stroke="#6c6965" stroke-width="1.5"/><path d="M45 68h30" stroke="#b5446e" stroke-width="5" stroke-linecap="round"/></svg>`;
+const PETS={cao:{nome:'Caramelo',o:'o Caramelo',O:'O Caramelo',item:'ossinhos',art:DOG},gato:{nome:'Mimi',o:'a Mimi',O:'A Mimi',item:'peixinhos',art:CAT},nenhum:{nome:'',o:'',O:'',item:'estrelas',art:''}};
+
+/* ---------- estado ---------- */
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const hora=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const DEF={mascote:null,nome:'Dona Maria',fonte:1,voz:true,pts:{d:'',n:0},check:{d:'',s:''},
+ remedios:[{id:1,nome:'Remédio da pressão',hora:'08:00',ok:''},{id:2,nome:'Vitamina',hora:'12:00',ok:''},{id:3,nome:'Remédio do colesterol',hora:'20:00',ok:''}],
+ msgs:[{id:1,de:'familia',tipo:'texto',texto:'Oi, mãe! Domingo vamos almoçar aí. Quer que eu leve pudim?',quem:'Ana (filha)',q:'ontem',lido:false}],
+ resp:null,codigo:'CS-'+(1000+Math.floor(Math.random()*9000)),fotos:[],prog:{},vistos:{},golpes:0};
+let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('cs-app')||'{}'))}catch(e){S=Object.assign({},DEF)}
+const audios={}; // áudios gravados nesta sessão (blob urls)
+S.fotos=(S.fotos||[]).map(f=>typeof f==='string'?{src:f,leg:''}:f);
+const save=()=>{try{localStorage.setItem('cs-app',JSON.stringify(S))}catch(e){}};
+const P=()=>PETS[S.mascote||'nenhum'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const app=$('app');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function pontos(n){if(S.pts.d!==hoje())S.pts={d:hoje(),n:0};S.pts.n+=n;save();return S.pts.n}
+function pts(){return S.pts.d===hoje()?S.pts.n:0}
+function addMsg(m){if(ON&&S.casa){S.msgs.push(Object.assign({id:'t'+Date.now(),q:'agora',lido:false},m));API.msg(m);return}S.msgs.push(Object.assign({id:Date.now(),q:hora(),lido:false},m));save()}
+function applyFont(){document.documentElement.style.setProperty('--fs',[17,19,22][S.fonte]+'px')}
+applyFont();
+
+/* ---------- versão online (Supabase) ---------- */
+const CFG=window.CS_CONFIG||null;let sb=null,ON=false,PRONTO=true,ME_ID=null;
+if(CFG&&window.supabase){try{sb=supabase.createClient(CFG.url,CFG.key);ON=true;PRONTO=false}catch(e){ON=false}}
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtQ=t=>{const d=new Date(t),h=new Date(),hh=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===h.toDateString()?'hoje, '+hh:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+', '+hh};
+async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is_anonymous;
+ const {data}=await sb.from('cs_membros').select('casa_id,papel,nome').eq('user_id',ME_ID).limit(1);
+ if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;save();await carregar()}else{S.casa=null;save()}}
+async function onInit(){if(!ON)return;
+ try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
+ PRONTO=true;
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!S.casa)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
+ setInterval(()=>{if(S.casa&&!document.hidden)carregar()},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.casa)carregar()});
+ if(!S.casa&&ME_ID&&!S.anon)view='famcodigo';render()}
+async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date();desde.setHours(0,0,0,0);
+ const [casa,mem,rem,tom,chk,msg,fot]=await Promise.all([
+  sb.from('cs_casas').select('nome,mascote,codigo').eq('id',c).maybeSingle(),
+  sb.from('cs_membros').select('user_id,papel,nome,parentesco,telefone').eq('casa_id',c),
+  sb.from('cs_remedios').select('id,nome,hora').eq('casa_id',c).order('hora'),
+  sb.from('cs_remedio_tomado').select('remedio_id').eq('casa_id',c).eq('dia',hojeISO()),
+  sb.from('cs_checkins').select('status,motivo,criado_em').eq('casa_id',c).gte('criado_em',desde.toISOString()).order('criado_em',{ascending:false}).limit(1),
+  sb.from('cs_mensagens').select('*').eq('casa_id',c).order('criado_em',{ascending:false}).limit(60),
+  sb.from('cs_fotos').select('id,path,legenda').eq('casa_id',c).order('id')]);
+ if(casa.error)return;if(!casa.data){S.casa=null;save();render();return}
+ S.nome=casa.data.nome;S.mascote=casa.data.mascote;S.codigo=casa.data.codigo;
+ S.membros=mem.data||[];const fam=S.membros.filter(m=>m.papel==='familia');S.resp=fam.length?{nome:fam[0].nome||'Família',rel:fam[0].parentesco||'',tel:fam[0].telefone||''}:null;
+ const tm=new Set((tom.data||[]).map(x=>x.remedio_id));S.remedios=(rem.data||[]).map(r=>({id:r.id,nome:r.nome,hora:r.hora,ok:tm.has(r.id)?hoje():''}));
+ S.check=chk.data&&chk.data[0]?{d:hoje(),s:chk.data[0].status}:{d:'',s:''};
+ const ms=(msg.data||[]).reverse(),au=ms.filter(m=>m.tipo==='audio'&&m.audio_path&&!audios[m.id]);
+ if(au.length){const {data:u}=await sb.storage.from('cs-audios').createSignedUrls(au.map(m=>m.audio_path),3600);(u||[]).forEach((x,i)=>{if(x&&x.signedUrl)audios[au[i].id]=x.signedUrl})}
+ S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
+ const fs=fot.data||[];let ur=[];if(fs.length){const {data:u}=await sb.storage.from('cs-fotos').createSignedUrls(fs.map(f=>f.path),3600);ur=u||[]}
+ S.fotos=fs.map((f,i)=>({id:f.id,path:f.path,src:(ur[i]&&ur[i].signedUrl)||'',leg:f.legenda||''}));save();
+ const ae=document.activeElement;if(['home','recados','remedio','familia'].includes(view)&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
+const falhou=()=>toast('Não deu para salvar agora. Confira a internet e tente de novo.');
+const API={
+ async msg(m){const {error}=await sb.from('cs_mensagens').insert({casa_id:S.casa,de_papel:m.de==='idoso'?'idoso':'familia',de_nome:(m.quem||(m.de==='idoso'?S.nome:S.meuNome)||'').slice(0,60),tipo:'texto',texto:String(m.texto||'').slice(0,2000),alerta:!!m.alerta});if(error)falhou();else carregar()},
+ async audio(f,de,quem){const tp=(f.type||'audio/webm').split(';')[0],ext=(tp.split('/')[1]||'webm').replace('x-','').replace('mpeg','mp3'),path=`${S.casa}/${crypto.randomUUID()}.${ext}`;
+  const up=await sb.storage.from('cs-audios').upload(path,f,{contentType:tp});if(up.error){toast('Não deu para enviar o áudio.');return false}
+  const {error}=await sb.from('cs_mensagens').insert({casa_id:S.casa,de_papel:de,de_nome:(quem||'').slice(0,60),tipo:'audio',audio_path:path});if(error){falhou();return false}carregar();return true},
+ async checkin(status,motivo){const {error}=await sb.from('cs_checkins').insert({casa_id:S.casa,status,motivo:motivo||null});if(error)falhou()},
+ async tomei(id){await sb.from('cs_remedio_tomado').insert({remedio_id:id,casa_id:S.casa})},
+ async destomei(id){await sb.from('cs_remedio_tomado').delete().eq('remedio_id',id).eq('dia',hojeISO())},
+ async addRem(nome,hora){const {error}=await sb.from('cs_remedios').insert({casa_id:S.casa,nome,hora});if(error)falhou();carregar()},
+ async delRem(id){await sb.from('cs_remedios').delete().eq('id',id);carregar()},
+ async foto(dataUrl){const blob=await (await fetch(dataUrl)).blob(),path=`${S.casa}/${crypto.randomUUID()}.jpg`;const up=await sb.storage.from('cs-fotos').upload(path,blob,{contentType:'image/jpeg'});if(up.error)return false;const {error}=await sb.from('cs_fotos').insert({casa_id:S.casa,path});return !error},
+ async legenda(id,leg){await sb.from('cs_fotos').update({legenda:leg}).eq('id',id)},
+ async limparFotos(){const ps=S.fotos.map(f=>f.path).filter(Boolean);if(ps.length)await sb.storage.from('cs-fotos').remove(ps);await sb.from('cs_fotos').delete().eq('casa_id',S.casa)},
+ async casa(c){await sb.from('cs_casas').update(c).eq('id',S.casa)},
+ async lidos(){await sb.from('cs_mensagens').update({lido:true}).eq('casa_id',S.casa).eq('de_papel',S.papel==='idoso'?'familia':'idoso').eq('lido',false)},
+ async sair(){if(S.papel==='familia'&&ME_ID)await sb.from('cs_membros').delete().eq('user_id',ME_ID).eq('casa_id',S.casa);await sb.auth.signOut()}};
+let legT=null;
+/* gravador de áudio dentro do app */
+let REC=null;
+async function gravar(btn,de){if(REC){REC.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast('Aqui não dá para gravar. Use o gravador do celular.');return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());REC=null;const blob=new Blob(ch,{type:(mr.mimeType||'audio/webm').split(';')[0]});
+   btn.innerHTML=ic('mic')+' Gravar áudio aqui';btn.classList.remove('rd');
+   if(blob.size<1500){toast('Não deu para ouvir. Tente de novo, falando perto do celular.');return}
+   await addAudio(blob,de,de==='idoso'?S.nome:(S.meuNome||'Família'));toast('Áudio mandado!');if(de==='idoso')go('home');else render()};
+  mr.start();REC=mr;btn.innerHTML=ic('pause')+' Parar e mandar';btn.classList.add('rd')}
+ catch(e){toast('O microfone não foi liberado. Use o gravador do celular.')}}
+
+/* ---------- voz (Claude tts, com reserva do navegador) e ditado ---------- */
+let TTS=null,DIC=null;
+function falar(texto){if(!S.voz)return;
+ if(TTS){TTS.speak(texto,{language:'pt-BR',rate:.9}).catch(()=>{});return}
+ try{const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function pararFala(){try{TTS?TTS.stop():speechSynthesis.cancel()}catch(e){}}
+const podeFalar=()=>S.voz&&(TTS||('speechSynthesis' in window));
+const speakBtn=t=>podeFalar()?`<button class="speak" data-say="${esc(t)}">${ic('spk')} Ouvir</button>`:'';
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;const podeDitar=()=>!!(DIC||SRec);
+function ditar(alvo,btn){if(!DIC){if(!SRec)return;if(btn._sr){btn._sr.stop();return}const r=new SRec();r.lang='pt-BR';r.interimResults=true;r.continuous=true;const base=alvo.value?alvo.value+' ':'';
+ r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript+(x.isFinal?' ':'');alvo.value=base+t};r.onerror=()=>toast('Não deu para ouvir agora. Pode escrever.');r.onend=()=>{btn._sr=null;btn.innerHTML=ic('mic')+' Falar em vez de escrever'};
+ try{r.start();btn._sr=r;btn.innerHTML=ic('pause')+' Parar'}catch(x){}return}let base=alvo.value?alvo.value+' ':'';
+ DIC.onPartial(({text})=>{alvo.value=base+text});DIC.onFinal(({text})=>{base+=text+' ';alvo.value=base});
+ DIC.onState(({state})=>{btn.innerHTML=state==='listening'?ic('pause')+' Parar':ic('mic')+' Falar em vez de escrever'});
+ if(btn.dataset.on==='1'){btn.dataset.on='0';DIC.stop().catch(()=>{});return}
+ btn.dataset.on='1';DIC.start().catch(e=>{btn.dataset.on='0';toast(e&&e.code==='not_granted'?'O microfone não foi liberado. Pode escrever.':'Não deu para ouvir agora. Tente de novo.')})}
+
+/* ---------- navegação ---------- */
+let view='home',arg=null;
+function go(v,a){pararFala();clearTimeout(tut.timer);view=v;arg=a;render();scrollTo(0,0)}
+const back=(t='Voltar para o início',to='home')=>`<button class="back" data-go="${to}">${ic('back','width="26" height="26"')} ${t}</button>`;
+function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button></div>Companhia Segura · gratuito, sem anúncios e sem cadastro.<br>Protótipo: nomes, horários e recados são exemplos.</footer>`}
+
+const V={};
+V.boas=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p>
+<h1>Quem vai te fazer companhia?</h1>
+<p class="muted" style="margin:8px 0 6px">Escolha um bichinho ou siga sem mascote. Dá para trocar depois em Ajustes.</p>
+<div class="row2">
+<button class="big" data-pet="cao">${DOG}<b>Caramelo</b><span>um cachorro</span></button>
+<button class="big" data-pet="gato">${CAT}<b>Mimi</b><span>uma gata</span></button></div>
+<button class="big" data-pet="nenhum"><span class="ic">${ic('smile')}</span><span><b>Sem mascote</b><span>Tela mais simples, só com os botões</span></span></button>`;
+
+V.entrar=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p><h1>Quem vai usar este celular?</h1>
+<button class="big g" data-go="idosonovo"><span class="ic">${ic('smile')}</span><span><b>Eu, no dia a dia</b><span>Sem cadastro e sem senha</span></span></button>
+<button class="big o" data-go="famlogin"><span class="ic">${ic('users')}</span><span><b>Sou da família</b><span>Quero acompanhar alguém que eu amo</span></span></button>
+<p class="muted" style="text-align:center">Gratuito e sem anúncios.</p>`;
+V.idosonovo=()=>`${back('Voltar','entrar')}<h1>Vamos começar</h1>
+<label class="f" for="inome">Como você gosta de ser chamado(a)?</label><input class="t" id="inome" placeholder="Ex.: Dona Maria, Seu Zé" maxlength="40">
+<p class="f">Quem vai te fazer companhia?</p><div class="row2">
+<button class="big ${S.mascote==='cao'?'g':''}" data-pick="cao">${DOG}<b>Caramelo</b></button><button class="big ${S.mascote==='gato'?'g':''}" data-pick="gato">${CAT}<b>Mimi</b></button></div>
+<button class="big ${S.mascote==='nenhum'?'g':''}" data-pick="nenhum"><span class="ic">${ic('smile')}</span><b>Sem mascote</b></button>
+<button class="btn p" id="comecar" style="width:100%;min-height:64px;font-size:1.15rem">Começar</button>`;
+V.famlogin=()=>`${back('Voltar','entrar')}<h1>Entrar como família</h1><p class="muted" style="margin:6px 0">Mandamos um link para o seu e-mail. Abra o link neste celular, sem precisar de senha.</p>
+<label class="f" for="fem">Seu e-mail</label><input class="t" id="fem" type="email" autocomplete="email" placeholder="voce@email.com">
+<div class="btns"><button class="btn p" id="flink">${ic('mail')} Mandar link de acesso</button></div><div id="fmsg"></div>`;
+V.famcodigo=()=>`<h1>Quem você vai acompanhar?</h1><p class="muted" style="margin:6px 0">Peça o código que aparece no celular do idoso, em “Área da família”.</p>
+<label class="f" for="fcod">Código</label><input class="t" id="fcod" placeholder="CS-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.05em">
+<label class="f" for="fnm">Seu nome</label><input class="t" id="fnm" placeholder="Ex.: Ana">
+<label class="f" for="fpar">Parentesco</label><select id="fpar"><option>filha</option><option>filho</option><option>neta</option><option>neto</option><option>sobrinha</option><option>sobrinho</option><option>cuidador(a)</option><option>outro</option></select>
+<label class="f" for="ftel">Telefone</label><input class="t" id="ftel" inputmode="tel" placeholder="(11) 90000-0000">
+<div class="btns"><button class="btn p" id="fentrar">${ic('users')} Entrar</button><button class="btn" data-act="sair">Usar outro e-mail</button></div>`;
+V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.de==='familia'&&!m.lido).length,
+ rt=S.remedios.filter(r=>r.ok===hoje()).length;
+ const fala=p.nome?`${p.O} estava te esperando! Toque num botão para começar.`:'Toque num botão para começar.';
+ return `<p class="note">Protótipo de demonstração · nomes e horários são exemplos</p>
+<h1>${saud()}, ${esc(S.nome)}!</h1>
+<div class="mascot">${p.art}<div class="bubble"><p><b>${c==='bem'?'Que bom que você acordou bem!':fala}</b></p>${speakBtn(saud()+', '+S.nome+'. '+fala+(nr?` Você tem ${nr} recado novo da família.`:''))}</div></div>
+<div class="btns"><span class="chip">${c?ic('check','width="20"')+' Oi de hoje enviado':'Falta o oi de hoje'}</span><span class="chip">${p.item[0].toUpperCase()+p.item.slice(1)} de hoje: ${pts()}</span></div>
+${c?'':`<div class="row2">
+<button class="big g" data-act="bem"><span class="ic">${ic('smile')}</span><b>Acordei bem</b><span>A família fica sabendo</span></button>
+<button class="big r" data-go="naobem"><span class="ic">${ic('sad')}</span><b>Não estou bem</b><span>Peço ajuda</span></button></div>`}
+${ON&&S.papel==='idoso'&&!S.resp?`<div class="card" style="border-color:var(--brown)"><h3>Para sua família acompanhar</h3><p>Passe este código para um filho, neto ou cuidador: <b style="font-size:1.25rem">${esc(S.codigo||'')}</b></p></div>`:''}
+<button class="big o" data-go="recados"><span class="ic">${ic('mail')}</span><span><b>Recados da família${nr?` (${nr} novo${nr>1?'s':''})`:''}</b><span>Ouça, leia e responda</span></span></button>
+<button class="big" data-go="enviar"><span class="ic">${ic('mic')}</span><span><b>Mandar mensagem</b><span>Grave um áudio ou fale, sem digitar</span></span></button>
+<button class="big" data-go="remedio"><span class="ic">${ic('pill')}</span><span><b>Meu remédio</b><span>${rt} de ${S.remedios.length} tomados hoje</span></span></button>
+<button class="big" data-go="jogos"><span class="ic">${ic('dice')}</span><span><b>Jogar</b><span>Jogos calmos, sem pressa</span></span></button>
+<button class="big r" data-go="golpe"><span class="ic">${ic('alert')}</span><span><b>Recebi algo estranho</b><span>Mensagem ou ligação suspeita</span></span></button>
+${foot()}`};
+
+V.naobem=()=>`${back()}<h1>Não está bem?</h1><p class="muted" style="margin:6px 0 12px">Toque no que mais combina. Vamos avisar ${S.resp?esc(S.resp.nome):'sua família'}.</p>
+${[['ligar','phone','Quero que alguém me ligue'],['dor','sad','Estou sentindo dor'],['caí','alert','Caí ou me machuquei'],['triste','users','Estou triste ou sozinho(a)']].map(([k,i,t])=>`<button class="big" data-nb="${t}"><span class="ic">${ic(i)}</span><b>${t}</b></button>`).join('')}
+<div class="card" style="border-color:var(--red)"><h3>É urgente?</h3><p>Ligue para o <b>SAMU: 192</b>. Para incêndio ou resgate, <b>Bombeiros: 193</b>.</p><div class="btns"><a class="btn rd" href="tel:192">${ic('phone')} Ligar 192</a></div></div>`;
+
+V.recados=()=>{if(ON&&S.casa&&S.msgs.some(m=>m.de==='familia'&&!m.lido))API.lidos();S.msgs.forEach(m=>{if(m.de==='familia')m.lido=true});save();
+ const l=S.msgs.slice().reverse();
+ return `${back()}<h1>Recados</h1>${P().nome?`<div class="mascot">${P().art}<div class="bubble"><b>${P().O} trouxe os recados da família.</b></div></div>`:''}
+ ${l.length?l.map(m=>msgHtml(m)).join(''):'<p class="muted">Nenhum recado ainda.</p>'}
+ <div class="btns"><button class="btn p" data-go="enviar">${ic('mic')} Responder</button></div>`};
+function msgHtml(m){const me=m.de==='idoso';const quem=me?esc(S.nome):esc(m.quem||(S.resp?S.resp.nome:'Família'));
+ const corpo=m.tipo==='audio'?(audios[m.id]||m.url?`<audio controls src="${audios[m.id]||m.url}"></audio>`:'<p class="muted">Áudio (só fica salvo no aparelho em que foi gravado, neste protótipo)</p>'):`<p>${esc(m.texto)}</p>${!me?speakBtn(m.texto):''}`;
+ return `<div class="msg ${me?'me':''}"><small>${quem} · ${esc(m.q)}${m.alerta?' · <b style="color:var(--red)">alerta</b>':''}</small>${corpo}</div>`}
+
+V.enviar=()=>`${back()}<h1>Mandar mensagem</h1><p class="muted">Para ${S.resp?esc(S.resp.nome):'sua família'}. Escolha o jeito mais fácil.</p>
+${ON?`<button class="btn gr" id="rec" style="width:100%;min-height:72px;font-size:1.2rem;margin:10px 0">${ic('mic')} Gravar áudio aqui</button><p class="muted" style="text-align:center">Toque, fale, e toque de novo para mandar.</p>`:''}
+<label class="big ${ON?'':'g'}" style="cursor:pointer"><span class="ic">${ic('mic')}</span><span><b>${ON?'Ou use o gravador do celular':'Gravar um áudio'}</b><span>Abre o gravador do celular. Fale e confirme.</span></span><input type="file" id="aud" accept="audio/*" capture style="position:absolute;opacity:0;width:1px;height:1px"></label>
+<div class="card"><h3>Ou escreva aqui</h3>
+<textarea id="txt" placeholder="Digite ou toque em Falar…"></textarea>
+<div class="btns">${podeDitar()?`<button class="btn" id="dic">${ic('mic')} Falar em vez de escrever</button>`:''}<button class="btn p" id="mand">${ic('check')} Mandar</button></div></div>
+<p class="muted">Respostas rápidas:</p><div class="btns">${['Estou bem!','Pode me ligar?','Saudade de vocês','Já tomei o remédio'].map(t=>`<button class="btn" data-rap="${t}">${t}</button>`).join('')}</div>`;
+
+V.remedio=()=>{const p=P();return `${back()}<h1>Meu remédio</h1><p class="muted">Toque em “Tomei” depois de tomar. A família vê aqui. Os nomes são exemplos; quem cadastra é a família.</p>
+${S.remedios.map(r=>{const ok=r.ok===hoje();return `<div class="card" style="${ok?'border-color:var(--green);background:var(--greenbg)':''}"><h2>${esc(r.hora)} · ${esc(r.nome)}</h2>
+<div class="btns">${ok?`<span class="chip" style="color:var(--green)">${ic('check','width="20"')} Tomado hoje</span><button class="btn" data-unrem="${r.id}">Desfazer</button>`:`<button class="btn gr" data-rem="${r.id}">${ic('check')} Tomei</button>`}</div></div>`}).join('')}
+<p class="muted" style="font-size:.85rem">O app só lembra. Dúvidas sobre o remédio, fale com seu médico ou farmacêutico.</p>`};
+
+/* ---------- golpe ---------- */
+const SINAIS=[[/pix|transfer|dep[oó]sit|boleto|pagar|pagamento/i,'Pede dinheiro, Pix ou pagamento'],[/urgente|agora|hoje ainda|imediat|r[aá]pido|bloquead|suspens/i,'Tem pressa ou ameaça de bloqueio'],
+[/senha|c[oó]digo|token|cart[aã]o|cpf|dados/i,'Pede senha, código ou dados pessoais'],[/https?:|www\.|\.com|link|clique|clica/i,'Tem link para clicar'],
+[/troquei de n[uú]mero|n[uú]mero novo|celular novo|esse [eé] meu novo/i,'Diz que trocou de número'],[/pr[eê]mio|ganhou|sorteio|promo[cç][aã]o|gr[aá]tis/i,'Promete prêmio ou presente'],
+[/banco|central de seguran[cç]a|fraude|compra suspeita/i,'Diz que é do banco']];
+V.golpe=()=>`${back()}<h1>Recebi algo estranho</h1><p style="font-size:1.15rem"><b>Calma. Não clique e não pague nada.</b></p>
+<div class="card"><h2>Conferir uma mensagem</h2><p class="muted">Cole, escreva ou fale o que recebeu.</p>
+<textarea id="gtxt" placeholder="Ex.: Mãe, troquei de número, me manda um Pix urgente"></textarea>
+<div class="btns">${podeDitar()?`<button class="btn" id="gdic">${ic('mic')} Falar em vez de escrever</button>`:''}<button class="btn p" id="gchk">Conferir</button></div><div id="gres"></div></div>
+<div class="card"><h2>O que fazer, passo a passo</h2><ol style="padding-left:22px;margin:8px 0">
+<li><b>Pare.</b> Não clique em link nenhum e não faça pagamento.</li>
+<li><b>Ligue para a pessoa</b> no número antigo, que você já conhece.</li>
+<li><b>Conte para um familiar</b> ou toque no botão abaixo.</li>
+<li><b>Banco nunca pede senha</b> por mensagem ou ligação. Na dúvida, ligue no número que está atrás do seu cartão.</li></ol>
+<button class="btn rd" data-act="golpefam">${ic('users')} Avisar minha família</button></div>`;
+
+/* ---------- família ---------- */
+V.familia=()=>{const rt=S.remedios.filter(r=>r.ok===hoje()).length,c=S.check.d===hoje()?S.check.s:'',de=S.msgs.filter(m=>m.de==='idoso').slice().reverse();
+ const famHome=ON&&S.papel==='familia';
+ return `${famHome?`<p class="note">Companhia Segura · área da família</p><h1>Olá${S.meuNome?', '+esc(S.meuNome):''}!</h1><p class="muted" style="margin:6px 0">Acompanhando ${esc(S.nome)}. Atualiza sozinho a cada 30 segundos.</p>`:`${back()}<h1>Área da família</h1><p class="muted" style="margin:6px 0">${ON?'Para o familiar responsável. O familiar acompanha pelo celular dele, entrando com o código abaixo.':'Para o familiar responsável. Neste protótipo, tudo fica guardado só neste aparelho; na versão real, o celular do familiar recebe os avisos.'}</p>`}
+<div class="card"><h2>${ON?'Família conectada':'Responsável'}</h2>${ON?famOnline():`${S.resp?`<p style="font-size:1.15rem"><b>${esc(S.resp.nome)}</b> (${esc(S.resp.rel)})<br>${esc(S.resp.tel)}</p><p class="muted">Recebe o “acordei bem”, os alertas e as mensagens.</p><div class="btns"><button class="btn" data-act="desv">Desvincular</button></div>`:
+`<p>Código de ${esc(S.nome)}: <b style="font-size:1.4rem;letter-spacing:.05em">${S.codigo}</b></p><p class="muted">Na versão real, o familiar digita esse código no app dele para se vincular.</p>
+<label class="f" for="rn">Nome do responsável</label><input class="t" id="rn" placeholder="Ex.: Ana">
+<label class="f" for="rr">Parentesco</label><select id="rr"><option>filha</option><option>filho</option><option>neta</option><option>neto</option><option>sobrinha</option><option>sobrinho</option><option>cuidador(a)</option><option>outro</option></select>
+<label class="f" for="rt">Telefone</label><input class="t" id="rt" inputmode="tel" placeholder="(11) 90000-0000">
+<div class="btns"><button class="btn p" data-act="vinc">${ic('users')} Vincular responsável</button></div>`}`}</div>
+<div class="card"><h2>Hoje</h2><p>${c==='bem'?'✔ Acordou bem':c==='mal'?'⚠ Pediu ajuda':'Ainda não deu o oi de hoje'}<br>Remédios: ${rt} de ${S.remedios.length} tomados<br>${P().item[0].toUpperCase()+P().item.slice(1)} nos jogos: ${pts()}</p></div>
+<div class="card"><h2>Mensagens de ${esc(S.nome)}</h2>${de.length?de.slice(0,8).map(msgHtml).join(''):'<p class="muted">Nada ainda.</p>'}</div>
+<div class="card"><h2>Mandar recado</h2><label class="f" for="fq">Quem está mandando</label><input class="t" id="fq" value="${esc(S.resp?S.resp.nome+' ('+S.resp.rel+')':'')}" placeholder="Ex.: Ana (filha)">
+<label class="f" for="ft">Texto</label><textarea id="ft" placeholder="Escreva um recado carinhoso"></textarea>
+<div class="btns"><button class="btn p" data-act="frec">Mandar texto</button>${ON?`<button class="btn" id="frecbtn">${ic('mic')} Gravar áudio aqui</button>`:''}<label class="btn" style="cursor:pointer">${ic('mic')} Mandar áudio<input type="file" id="faud" accept="audio/*" capture style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>
+<div class="card"><h2>Fotos para o jogo da memória</h2><p class="muted">As fotos aparecem no jogo da memória. Escreva quem é ou que momento foi, para ajudar a lembrar.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">${S.fotos.map((f,i)=>`<img src="${f.src}" alt="Foto ${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:12px">`).join('')}</div>
+<div class="btns"><label class="btn" style="cursor:pointer">${ic('photo')} Adicionar fotos<input type="file" id="ffoto" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>${S.fotos.length?'<button class="btn" data-act="limpafoto">Tirar todas</button>':''}</div></div>
+<div class="card"><h2>Remédios</h2>${S.remedios.map(r=>`<p style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${esc(r.hora)} · ${esc(r.nome)}</span><button class="btn" data-delrem="${r.id}">Tirar</button></p>`).join('')}
+<div class="row2"><div><label class="f" for="rmn">Nome</label><input class="t" id="rmn" placeholder="Ex.: Remédio da tireoide"></div><div><label class="f" for="rmh">Horário</label><input class="t" id="rmh" type="time" value="09:00"></div></div>
+<div class="btns"><button class="btn p" data-act="addrem">Adicionar remédio</button></div></div>`};
+
+function famOnline(){const fam=(S.membros||[]).filter(m=>m.papel==='familia');
+ return `${fam.length?fam.map(m=>`<p style="font-size:1.1rem"><b>${esc(m.nome||'Família')}</b>${m.parentesco?' ('+esc(m.parentesco)+')':''}${m.telefone?'<br>'+esc(m.telefone):''}</p>`).join(''):'<p>Ninguém da família entrou ainda.</p>'}
+ <p>Código de ${esc(S.nome)}: <b style="font-size:1.3rem;letter-spacing:.04em">${esc(S.codigo||'')}</b></p><p class="muted">Outro familiar instala o app, escolhe “Sou da família”, entra com o e-mail e digita esse código.</p>
+ <div class="btns">${S.papel==='familia'?'<button class="btn" data-act="sair">Sair desta conta</button>':''}</div>`}
+V.ajustes=()=>`${back()}<h1>Ajustes</h1>
+<div class="card"><h2>Companhia</h2><div class="btns">${[['cao','Caramelo (cão)'],['gato','Mimi (gata)'],['nenhum','Sem mascote']].map(([k,t])=>`<button class="btn ${S.mascote===k?'p':''}" data-pet="${k}">${t}</button>`).join('')}</div></div>
+<div class="card"><h2>Tamanho da letra</h2><div class="btns">${['Normal','Grande','Muito grande'].map((t,i)=>`<button class="btn ${S.fonte===i?'p':''}" data-font="${i}">${t}</button>`).join('')}</div></div>
+<div class="card"><h2>Leitura em voz alta</h2><p class="muted">Mostra o botão “Ouvir” nas telas e nas explicações dos jogos.</p><div class="btns"><button class="btn ${S.voz?'p':''}" data-voz="1">Ligada</button><button class="btn ${S.voz?'':'p'}" data-voz="0">Desligada</button></div></div>
+<div class="card"><h2>Seu nome</h2><input class="t" id="nm" value="${esc(S.nome)}"><div class="btns"><button class="btn p" data-act="nome">Salvar nome</button></div></div>
+<div class="card"><h2>Recomeçar o protótipo</h2><p class="muted">Apaga tudo o que foi feito neste aparelho.</p><div class="btns"><button class="btn rd" data-act="reset">Apagar e recomeçar</button></div></div>`;
+
+/* ---------- jogos ---------- */
+const JOGOS=[
+ {id:'garrafas',t:'Garrafas coloridas',d:'Junte cada cor numa garrafa só',g:'50'},
+ {id:'sudoku',t:'Sudoku',d:'Números sem repetir',g:'50'},
+ {id:'perguntas',t:'Perguntas',d:'Perguntas para exercitar a memória',g:'50'},
+ {id:'corrida',t:'Corrida do Caramelo',d:'Junte a matilha e vença o Gato Chefe · 30 fases',g:'50'},
+ {id:'c3',t:'Combinar 3',d:'Junte 3 peças iguais em linha',g:'50'},
+ {id:'memoria',t:'Memória da família',d:'Ache os pares das fotos de quem você ama',g:'70'},
+ {id:'caca',t:'Caça-palavras',d:'Frutas, comidas de vó, bichos',g:'70'}];
+V.jogos=()=>`${back()}<h1>Jogar</h1><p class="muted" style="margin:6px 0">Escolha um jogo, sem pressa. Antes de começar, um vídeo curto mostra como se joga.${P().nome?` Terminou um jogo, ${P().o} ganha ${P().item}.`:''}</p>
+<h3 style="margin-top:18px">Desafio 50+ · para pensar um pouco mais</h3>${JOGOS.filter(j=>j.g==='50').map(jb).join('')}
+<h3 style="margin-top:18px">Tranquilo 70+ · para relaxar</h3>${JOGOS.filter(j=>j.g==='70').map(jb).join('')}`;
+const jb=j=>`<button class="big" data-tut="${j.id}"><span class="ic">${ic('dice')}</span><span><b>${j.t}</b><span>${j.d}</span></span></button>`;
+
+/* tutoriais animados ("vídeo de explicação") */
+const bot=(cores,sel)=>`<div class="tb ${sel?'sel':''}">${cores.map(c=>`<i style="background:${COR[c][0]}">${COR[c][1]}</i>`).join('')}</div>`;
+const TUT={
+ garrafas:[{t:'Cada garrafa tem cores misturadas. O objetivo é deixar cada cor numa garrafa só.',v:()=>`<div class="tw">${bot([0,0,1,1])}${bot([1,1,0,0])}${bot([])}</div>`},
+  {t:'Primeiro, toque na garrafa de onde quer tirar a cor de cima. Ela sobe um pouquinho.',v:()=>`<div class="tw">${bot([0,0,1,1],1)}${bot([1,1,0,0])}${bot([])}</div><span class="hand" style="--x:22%;--y:30%"></span>`},
+  {t:'Depois, toque na garrafa onde quer despejar. Só pode despejar numa garrafa vazia ou em cima da mesma cor. Pense antes: às vezes é preciso usar a garrafa vazia para liberar a cor de baixo.',v:()=>`<div class="tw">${bot([0,0])}${bot([1,1,0,0])}${bot([1,1])}</div><span class="hand" style="--x:72%;--y:30%"></span>`},
+  {t:'Se não sobrar jogada, o jogo avisa. Toque em Desfazer para voltar, ou em Dica para ver uma jogada boa.',v:()=>`<div class="tw">${bot([0,0,0,0])}${bot([])}${bot([1,1,1,1])}</div><p class="tc">Pronto! Cada cor na sua garrafa.</p>`}],
+ sudoku:[{t:'O tabuleiro tem quadradinhos com números de 1 a 4 nos primeiros níveis.',v:()=>miniSud('12_4_4___3__4_21',-1)},
+  {t:'Toque num quadradinho vazio. Ele fica marcado.',v:()=>miniSud('12_4_4___3__4_21',2)+'<span class="hand" style="--x:56%;--y:22%"></span>'},
+  {t:'Depois toque no número embaixo. Ele não pode repetir na linha, na coluna, nem no quadrado do canto.',v:()=>miniSud('1234_4___3__4_21',2)},
+  {t:'Se um número repetir, ele fica vermelho para você trocar. Complete tudo e pronto!',v:()=>miniSud('1234341221434321',-1)}],
+ perguntas:[{t:'Aparece uma pergunta com três respostas grandes.',v:()=>`<div class="tq"><b>Quantos dias tem uma semana?</b><i>5</i><i>7</i><i>10</i></div>`},
+  {t:'Toque na resposta que você acha certa. Sem pressa, não tem relógio.',v:()=>`<div class="tq"><b>Quantos dias tem uma semana?</b><i>5</i><i class="ok">7</i><i>10</i></div><span class="hand" style="--x:50%;--y:62%"></span>`},
+  {t:'Eu conto se acertou e explico. No fim, você vê quantas acertou.',v:()=>`<div class="tq"><b>Muito bem! Uma semana tem 7 dias.</b></div>`}],
+ memoria:[{t:'Primeiro, toque em “Colocar fotos da família” e escolha fotos do celular. Cada foto vira um par de cartas.',v:()=>`<div class="tq"><i class="ok">Colocar fotos da família</i></div><span class="hand" style="--x:50%;--y:50%"></span>`},
+  {t:'As cartas ficam viradas para baixo.',v:()=>`<div class="tm">${'<i></i>'.repeat(8)}</div>`},
+  {t:'Toque em duas cartas para ver o que tem embaixo.',v:()=>`<div class="tm"><i class="up">🍌</i><i></i><i></i><i class="up">🍇</i>${'<i></i>'.repeat(4)}</div><span class="hand" style="--x:80%;--y:30%"></span>`},
+  {t:'Se forem iguais, ficam abertas e a foto aparece grande, com a lembrança daquele momento. Se não, viram de novo.',v:()=>`<div class="tm"><i class="up ok">🍌</i><i></i><i class="up ok">🍌</i><i></i>${'<i></i>'.repeat(4)}</div>`}],
+ corrida:[{t:'O Caramelo corre pela rua com a matilha. Use os botões Esquerda e Direita para trocar de pista.',v:()=>`<div class="tq"><b>Matilha: 5 cães</b><i>◀ Esquerda</i><i>Direita ▶</i></div><span class="hand" style="--x:70%;--y:70%"></span>`},
+  {t:'Aparecem portões com contas. Passe pelo que deixa a matilha maior: ×2 com 5 cães vira 10.',v:()=>`<div class="tw2" style="grid-template-columns:repeat(3,70px)"><i>×2</i><i style="background:#fdecea">−3</i><i>+4</i></div><p class="tc">5 × 2 = 10 cães</p><span class="hand" style="--x:30%;--y:40%"></span>`},
+  {t:'Desvie dos caixotes e pegue os ossinhos. Quando os gatos aparecerem, sua matilha precisa ser maior que a turma deles.',v:()=>`<div class="tq"><b>12 cães × 7 gatos</b><i class="ok">Os gatos fugiram!</i></div>`},
+  {t:'No fim da rua está o Gato Chefe. Venceu, passa para a próxima fase. São 30 fases, cada vez mais difíceis.',v:()=>`<div class="tq"><b>Fase 1 de 30</b><i class="ok">Vitória!</i></div>`}],
+ c3:[{t:'O tabuleiro tem peças de formas e cores diferentes.',v:()=>miniC3(-1)},
+  {t:'Toque numa peça e depois numa vizinha, do lado ou em cima, para trocar as duas. Pode trocar mesmo sem formar trio na hora, para ir preparando a jogada.',v:()=>miniC3(1)+'<span class="hand" style="--x:38%;--y:20%"></span>'},
+  {t:'Formou 3 ou mais iguais em linha, deitada ou em pé, as peças somem e você ganha pontos. Formato de L não vale.',v:()=>miniC3(2)}],
+ caca:[{t:'As palavras estão escondidas no meio das letras, sempre deitadas ou em pé.',v:()=>miniCaca(-1)},
+  {t:'Toque na primeira letra da palavra.',v:()=>miniCaca(0)+'<span class="hand" style="--x:15%;--y:40%"></span>'},
+  {t:'Depois toque na última letra. Se acertou, a palavra fica pintada e é riscada da lista.',v:()=>miniCaca(1)+'<span class="hand" style="--x:77%;--y:40%"></span>'}]};
+function miniSud(s,sel){return `<div class="ts">${[...s].map((c,i)=>`<i class="${i===sel?'sel':''}">${c==='_'?'':c}</i>`).join('')}</div>`}
+function miniC3(st){const g=st===2?'010120221333':'010201221333';return `<div class="tw2" style="grid-template-columns:repeat(4,40px)">${[...g].map((c,i)=>`<i style="background:${C3[+c][0]};color:#fff" class="${st===1&&(i===2||i===3)?'sel':''}${st===2&&i>=4&&i<=6?' on':''}">${C3[+c][1]}</i>`).join('')}</div>`}
+function miniCaca(st){const L='TRSAUVAOBCAJUMEPLGIXTOFZ';return `<div class="tw2">${[...L].map((c,i)=>`<i class="${(st===0&&i===7)||(st===1&&i>=7&&i<=10)?'on':''}">${c}</i>`).join('')}</div><p class="tc">Palavra: CAJU</p>`}
+
+let tut={i:0,play:true,timer:null};
+V.tut=()=>{const j=JOGOS.find(x=>x.id===arg),sc=TUT[arg];return `${back('Voltar para os jogos','jogos')}<h1>${j.t}</h1><p class="muted">Vídeo de explicação · ${sc.length} partes</p>
+<div class="video"><div class="bars">${sc.map((_,i)=>`<span><em id="bar${i}"></em></span>`).join('')}</div><div class="stage" id="stage"></div><p class="cap" id="cap"></p>
+<div class="btns" style="margin:0"><button class="btn" id="tpp" aria-label="Pausar ou continuar">${ic('pause')}</button>${podeFalar()?`<button class="btn" id="tsay">${ic('spk')} Ouvir</button>`:''}<button class="btn" id="tprev">Anterior</button><button class="btn" id="tnext">Próximo</button></div></div>
+<button class="btn p" style="width:100%;margin-top:14px;min-height:64px;font-size:1.15rem" data-play="${arg}">${ic('play')} Já entendi, quero jogar</button>`};
+function tutShow(){const sc=TUT[arg];const s=sc[tut.i];$('stage').innerHTML=s.v();$('cap').textContent=s.t;
+ sc.forEach((_,i)=>{const b=$('bar'+i);b.style.transition='none';b.style.width=i<tut.i?'100%':'0%'});
+ clearTimeout(tut.timer);if(tut.play){const b=$('bar'+tut.i);requestAnimationFrame(()=>{b.style.transition='width 5.5s linear';b.style.width='100%'});
+  tut.timer=setTimeout(()=>{if(view!=='tut')return;if(tut.i<sc.length-1){tut.i++;tutShow();if(tut.say)falar(sc[tut.i].t)}else{tut.play=false;$('tpp').innerHTML=ic('play')}},5600)}}
+function tutStart(){tut={i:0,play:true,timer:null,say:false};tutShow();
+ $('tpp').onclick=()=>{tut.play=!tut.play;$('tpp').innerHTML=ic(tut.play?'pause':'play');if(tut.play&&tut.i===TUT[arg].length-1&&$('bar'+tut.i).style.width==='100%')tut.i=0;tutShow()};
+ $('tnext').onclick=()=>{if(tut.i<TUT[arg].length-1){tut.i++;tutShow();if(tut.say)falar(TUT[arg][tut.i].t)}};
+ $('tprev').onclick=()=>{if(tut.i>0){tut.i--;tutShow();if(tut.say)falar(TUT[arg][tut.i].t)}};
+ const ts=$('tsay');if(ts)ts.onclick=()=>{tut.say=true;falar(TUT[arg][tut.i].t)}}
+
+/* ----- Garrafas ----- */
+const COR=[['#d62f25','●'],['#1f5fc4','▲'],['#e9b10c','■'],['#168a4e','◆'],['#7b3fb5','★'],['#e8730c','✚'],['#d9479a','♥'],['#0e7f86','✿']];
+const CAP=4;let G=null;
+const gKey=s=>s.map(b=>b.join('')).join('|');
+function gCan(s,a,b){const A=s[a],B=s[b];if(a===b||!A.length||B.length>=CAP)return false;return !B.length||B[B.length-1]===A[A.length-1]}
+function gPour(s,a,b){const n=s.map(x=>x.slice()),c=n[a][n[a].length-1];while(n[a].length&&n[a][n[a].length-1]===c&&n[b].length<CAP)n[b].push(n[a].pop());return n}
+const gDone=b=>b.length===CAP&&b.every(c=>c===b[0]);
+const gWin=s=>s.every(b=>!b.length||gDone(b));
+function gUseful(s,a,b){const A=s[a];if(gDone(A))return false;if(!s[b].length&&A.every(c=>c===A[0]))return false;return gCan(s,a,b)}
+function gHint(s){const seen=new Set([gKey(s)]);let nodes=0;
+ const score=(st,a,b)=>{const B=st[b];return (B.length?10:0)+(st[a].length===1?3:0)};
+ function dfs(st,depth){if(gWin(st))return [];if(++nodes>200000||depth>80)return null;const mv=[];
+  for(let a=0;a<st.length;a++)for(let b=0;b<st.length;b++)if(gUseful(st,a,b))mv.push([score(st,a,b),a,b]);
+  mv.sort((x,y)=>y[0]-x[0]);
+  for(const [,a,b] of mv){const n=gPour(st,a,b),k=gKey(n);if(seen.has(k))continue;seen.add(k);const r=dfs(n,depth+1);if(r)return [[a,b],...r]}
+  return null}
+ const path=dfs(s,0);return path&&path.length?path:null}
+function gStart(lv){G={lv,s:DATA.garrafas[lv].b.map(b=>b.slice()),h:[],sel:-1,mv:0,msg:lv===0?'Toque numa garrafa para pegar, depois em outra para despejar.':'Bom jogo! Sem pressa.',won:false,hint:null};renderGame()}
+function gHtml(){const s=G.s,L=DATA.garrafas,feitos=S.prog.garrafas||0;return `<div class="lvnav"><button class="btn" data-glv="${Math.max(0,G.lv-1)}" ${G.lv?'':'disabled'}>Anterior</button><b>Nível ${G.lv+1} de ${L.length}${feitos>G.lv?' ✔':''}</b><button class="btn" data-glv="${Math.min(L.length-1,G.lv+1)}" ${G.lv<L.length-1?'':'disabled'}>Próximo</button></div>
+<details class="lvpick"><summary>Escolher outro nível (${feitos} de ${L.length} feitos)</summary><div class="lvgrid">${L.map((_,i)=>`<button class="btn ${i===G.lv?'p':''} ${feitos>i?'ok':''}" data-glv="${i}">${i+1}</button>`).join('')}</div></details>
+<div class="gw ${s.length>6?'many':''}">${s.map((b,i)=>`<button class="gb ${G.sel===i?'sel':''} ${gDone(b)?'done':''} ${G.hint&&G.hint.includes(i)?'hint':''}" data-gb="${i}" aria-label="Garrafa ${i+1}${b.length?'':' vazia'}"><span class="glass">${b.map(c=>`<i style="background:${COR[c][0]}">${COR[c][1]}</i>`).join('')}</span><small>${gDone(b)?'Pronta ✔':b.length?'Garrafa '+(i+1):'Vazia'}</small></button>`).join('')}</div>
+<p class="gm" id="gm">${esc(G.msg)}</p><p class="muted">Movimentos: ${G.mv} · ${DATA.garrafas[G.lv].x?'uma boa solução usa uns '+DATA.garrafas[G.lv].m:'dá para fazer em uns '+DATA.garrafas[G.lv].m+' ou menos'}</p>
+<div class="btns"><button class="btn" data-g="undo">${ic('undo')} Desfazer</button><button class="btn" data-g="hint">${ic('bulb')} Dica</button><button class="btn" data-g="reset">Recomeçar o nível</button></div>
+${G.won?winBox(G.lv<DATA.garrafas.length-1?`<button class="btn p" data-glv="${G.lv+1}">Próximo nível</button>`:''):''}`}
+function gTap(i){if(G.won)return;G.hint=null;
+ if(G.sel<0){if(!G.s[i].length){G.msg='Essa garrafa está vazia. Toque numa garrafa com cores.';}else if(gDone(G.s[i])){G.msg='Essa já está pronta! Escolha outra.'}else{G.sel=i;G.msg='Agora toque onde quer despejar.'}return renderGame()}
+ if(G.sel===i){G.sel=-1;G.msg='Tudo bem, escolha de novo.';return renderGame()}
+ const a=G.sel;G.sel=-1;
+ if(!gCan(G.s,a,i)){G.msg=G.s[i].length>=CAP?'Essa garrafa está cheia.':'Só pode despejar em cima da mesma cor ou numa garrafa vazia.';return renderGame()}
+ G.h.push(G.s);G.s=gPour(G.s,a,i);G.mv++;
+ if(gWin(G.s)){G.won=true;G.msg='Todas as cores juntinhas. Muito bem!';S.prog.garrafas=Math.max(S.prog.garrafas||0,G.lv+1);pontos(3);save()}
+ else{let any=false;for(let x=0;x<G.s.length&&!any;x++)for(let y=0;y<G.s.length;y++)if(gUseful(G.s,x,y)){any=true;break}
+  const ready=G.s.filter(gDone).length;G.msg=any?(ready?`Muito bem! ${ready} garrafa${ready>1?'s':''} pronta${ready>1?'s':''}.`:'Boa! Continue.'):'Não há mais jogadas possíveis. Toque em Desfazer ou em Recomeçar o nível.'}
+ renderGame()}
+function gAct(a){if(a==='undo'){if(G.h.length){G.s=G.h.pop();G.mv++;G.won=false;G.msg='Voltei uma jogada.'}else G.msg='Não tem jogada para desfazer.'}
+ if(a==='reset')return gStart(G.lv);
+ if(a==='hint'){G.sel=-1;let h=null;const k=gKey(G.s);if(G.plan&&G.plan.k===k&&G.plan.p.length){h=G.plan.p[0]}else{const p=gHint(G.s);if(p){G.plan={p,k};h=p[0]}}if(h){G.plan.p=G.plan.p.slice(1);G.plan.k=gKey(gPour(G.s,h[0],h[1]))}if(h){G.hint=h;G.msg=`Dica: tire da garrafa ${h[0]+1} e despeje na garrafa ${h[1]+1}.`}else G.msg='Daqui não tem saída. Toque em Desfazer algumas vezes ou recomece o nível.'}
+ renderGame()}
+
+/* ----- Sudoku ----- */
+let SU=null;
+function suStart(lv){const d=DATA.sudoku[lv];SU={lv,d,g:[...d.p].map(Number),fix:[...d.p].map(c=>c!=='0'),sel:-1,won:false};renderGame()}
+function suBad(i){const {n,br,bc}=SU.d,g=SU.g,v=g[i];if(!v)return false;const r=Math.floor(i/n),c=i%n;
+ for(let k=0;k<n;k++){if(k!==c&&g[r*n+k]===v)return true;if(k!==r&&g[k*n+c]===v)return true}
+ const r0=r-r%br,c0=c-c%bc;for(let a=0;a<br;a++)for(let b=0;b<bc;b++){const j=(r0+a)*n+c0+b;if(j!==i&&g[j]===v)return true}return false}
+function lvNav(total,cur,done,attr,rot){return `<div class="lvnav"><button class="btn" data-${attr}="${Math.max(0,cur-1)}" ${cur?'':'disabled'}>Anterior</button><b>${rot||'Nível'} ${cur+1} de ${total}${done>cur?' ✔':''}</b><button class="btn" data-${attr}="${Math.min(total-1,cur+1)}" ${cur<total-1?'':'disabled'}>Próximo</button></div>
+<details class="lvpick"><summary>Escolher outro nível (${Math.min(done,total)} de ${total} feitos)</summary><div class="lvgrid">${[...Array(total)].map((_,i)=>`<button class="btn ${i===cur?'p':''} ${done>i?'ok':''}" data-${attr}="${i}">${i+1}</button>`).join('')}</div></details>`}
+function suHtml(){const {n,br,bc}=SU.d;return `${lvNav(DATA.sudoku.length,SU.lv,S.prog.sudoku||0,'slv')}<p class="muted">Tabuleiro ${n}×${n}: números de 1 a ${n}.</p>
+<div class="sg" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${SU.g.map((v,i)=>{const r=Math.floor(i/n),c=i%n;
+ return `<button class="sc ${SU.fix[i]?'fx':''} ${SU.sel===i?'sel':''} ${suBad(i)?'bad':''}" style="${c%bc===0&&c?'border-left:3px solid var(--ink);':''}${r%br===0&&r?'border-top:3px solid var(--ink);':''}" data-sc="${i}" aria-label="Linha ${r+1} coluna ${c+1}${v?' número '+v:' vazio'}">${v||''}</button>`}).join('')}</div>
+<p class="gm">${SU.won?'Completo! Parabéns!':SU.sel<0?'Toque num quadradinho vazio.':'Agora escolha o número:'}</p>
+<div class="np">${[...Array(n)].map((_,k)=>`<button class="btn" data-sn="${k+1}">${k+1}</button>`).join('')}<button class="btn" data-sn="0">Apagar</button></div>
+${SU.won?winBox(SU.lv<DATA.sudoku.length-1?`<button class="btn p" data-slv="${SU.lv+1}">Próximo nível</button>`:''):''}`}
+function suNum(v){if(SU.won||SU.sel<0||SU.fix[SU.sel])return;SU.g[SU.sel]=v;
+ if(SU.g.join('')===SU.d.s){SU.won=true;SU.sel=-1;S.prog.sudoku=Math.max(S.prog.sudoku||0,SU.lv+1);pontos(3)}renderGame()}
+
+/* ----- Perguntas ----- */
+const QS=[['Qual é a capital do Brasil?',['Rio de Janeiro','Brasília','São Paulo'],1,'A capital do Brasil é Brasília desde 1960.'],
+['Quantos dias tem uma semana?',['5','7','10'],1,'Uma semana tem 7 dias.'],
+['Misturando azul com amarelo, que cor aparece?',['Verde','Roxo','Laranja'],0,'Azul com amarelo dá verde.'],
+['Quantos meses tem um ano?',['10','12','14'],1,'O ano tem 12 meses.'],
+['Qual destes bichos faz “muuu”?',['Cavalo','Vaca','Galinha'],1,'Quem faz “muuu” é a vaca.'],
+['O brigadeiro é feito principalmente com…',['Leite condensado e chocolate','Farinha e ovo','Queijo e goiabada'],0,'Leite condensado, chocolate e manteiga.'],
+['Em que estação do ano costuma fazer mais frio?',['Verão','Primavera','Inverno'],2,'O inverno é a estação mais fria.'],
+['Romeu e Julieta, o doce, é queijo com…',['Goiabada','Doce de leite','Banana'],0,'Romeu e Julieta é queijo com goiabada.'],
+['Quantas pernas tem uma aranha?',['6','8','10'],1,'A aranha tem 8 pernas.'],
+['Qual é o maior país da América do Sul?',['Argentina','Brasil','Peru'],1,'O Brasil é o maior país da América do Sul.'],
+['Quantas horas tem um dia?',['12','24','36'],1,'Um dia tem 24 horas.'],['Como se chama o satélite natural da Terra?',['Sol','Lua','Marte'],1,'É a Lua.'],
+['Quantos lados tem um triângulo?',['3','4','5'],0,'O triângulo tem 3 lados.'],['Qual animal é chamado de rei da selva?',['Elefante','Leão','Tigre'],1,'O leão é chamado de rei da selva.'],
+['Qual destes bichos bota ovo?',['Galinha','Vaca','Cavalo'],0,'A galinha bota ovo.'],['Com que fruta se faz a caipirinha tradicional?',['Laranja','Limão','Maracujá'],1,'A caipirinha tradicional é de limão.'],
+['Quantos minutos tem uma hora?',['30','60','100'],1,'Uma hora tem 60 minutos.'],['Qual é o maior oceano do mundo?',['Atlântico','Índico','Pacífico'],2,'O Pacífico é o maior oceano.'],
+['Em que dia se comemora o Natal?',['25 de dezembro','1º de janeiro','7 de setembro'],0,'O Natal é em 25 de dezembro.'],['A feijoada tradicional leva qual feijão?',['Feijão preto','Feijão branco','Feijão verde'],0,'A feijoada tradicional é de feijão preto.'],
+['Quantos jogadores de cada time ficam em campo no futebol?',['9','11','12'],1,'São 11 jogadores de cada lado.'],['Que inseto faz o mel?',['Formiga','Abelha','Borboleta'],1,'Quem faz o mel é a abelha.'],
+['Qual é a capital da Bahia?',['Salvador','Recife','Fortaleza'],0,'A capital da Bahia é Salvador.'],['O pão de queijo é típico de qual estado?',['Minas Gerais','Paraná','Amazonas'],0,'O pão de queijo é típico de Minas Gerais.'],
+['Quantas estações tem o ano?',['2','4','6'],1,'Verão, outono, inverno e primavera: 4 estações.'],['A lagarta vira que bicho?',['Borboleta','Abelha','Besouro'],0,'A lagarta vira borboleta.'],
+['Que instrumento tem teclas brancas e pretas?',['Violão','Piano','Flauta'],1,'O piano tem teclas brancas e pretas.'],['Em que planeta nós vivemos?',['Marte','Terra','Vênus'],1,'Nós vivemos na Terra.'],
+['Qual cor aparece misturando vermelho com branco?',['Rosa','Verde','Azul'],0,'Vermelho com branco dá rosa.'],['Quantos dedos temos nas duas mãos?',['8','10','12'],1,'São 10 dedos nas duas mãos.']];
+let PQ=null;
+function pqStart(){const q=QS.slice().sort(()=>Math.random()-.5).slice(0,10);PQ={i:0,ok:0,resp:-1,q};renderGame()}
+function pqHtml(){if(PQ.i>=PQ.q.length)return `<div class="card"><h2>Você acertou ${PQ.ok} de ${PQ.q.length}!</h2></div>${winBox('<button class="btn p" data-pq="again">Jogar de novo</button>')}`;
+ const [q,op,c,ex]=PQ.q[PQ.i];return `<p class="muted">Pergunta ${PQ.i+1} de ${PQ.q.length} · acertos: ${PQ.ok}</p><div class="card"><h2>${q}</h2>${speakBtn(q+' '+op.join(', ou, '))}</div>
+ ${op.map((o,k)=>`<button class="big ${PQ.resp<0?'':k===c?'g':k===PQ.resp?'r':''}" data-pa="${k}" ${PQ.resp>=0?'disabled':''}><b>${o}</b></button>`).join('')}
+ ${PQ.resp>=0?`<div class="card"><p><b>${PQ.resp===c?'Acertou!':'Quase!'}</b> ${ex}</p><div class="btns"><button class="btn p" data-pq="next">Próxima pergunta</button></div></div>`:''}`}
+
+/* ----- Memória ----- */
+const FR=['🍌','🍇','🍓','🍉','🍍','🍎','🥭','🍐','🍒','🥥'];
+let ME=null;
+function meStart(lv){const n=[6,8,10][lv],ph=S.fotos.slice(0,n);const faces=[...ph.map(p=>({img:p.src,leg:p.leg})),...FR.slice(0,n-ph.length).map(e=>({e}))];let cards=[...faces.keys(),...faces.keys()];
+ for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+ ME={lv,faces,cards,open:[],done:[],tries:0,lock:false,won:false,last:null};renderGame()}
+function meHtml(){const nf=S.fotos.length,last=ME.last!=null?ME.faces[ME.last]:null;return `<div class="card fotos"><h2>Fotos da família</h2><p class="muted">${nf?`${nf} foto${nf>1?'s':''} no jogo. Cada foto vira um par de cartas.`:'Coloque fotos de pessoas e momentos queridos. Cada foto vira um par de cartas.'}</p>
+<label class="btn p big2">${ic('photo')} Colocar fotos da família<input type="file" id="mfoto" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+${nf?`<details><summary>Escrever quem é ou que momento foi</summary>${S.fotos.map((f,i)=>`<div class="legrow"><img src="${f.src}" alt="Foto ${i+1}"><input class="t" data-leg="${i}" value="${esc(f.leg)}" placeholder="Ex.: Natal com os netos, 2019"></div>`).join('')}<div class="btns"><button class="btn" data-act="limpafoto">Tirar todas as fotos</button></div></details>`:''}</div>
+<div class="lvls">${['6 pares','8 pares','10 pares'].map((t,i)=>`<button class="btn ${i===ME.lv?'p':''}" data-mlv="${i}">${t}</button>`).join('')}</div>
+<p class="muted">Tentativas: ${ME.tries}</p>
+${last&&last.img?`<div class="card lembra"><img src="${last.img}" alt=""><div><h3>Lembra deste momento?</h3>${last.leg?`<p style="font-size:1.15rem">${esc(last.leg)}</p>${speakBtn(last.leg)}`:'<p class="muted">Conte para alguém da família o que aconteceu nesse dia.</p>'}</div></div>`:''}
+<div class="mg">${ME.cards.map((f,i)=>{const up=ME.open.includes(i)||ME.done.includes(i),fc=ME.faces[f];return `<button class="mc ${up?'up':''} ${ME.done.includes(i)?'ok':''}" data-mc="${i}" aria-label="Carta ${i+1}">${up?(fc.img?`<img src="${fc.img}" alt="">`:fc.e):''}</button>`}).join('')}</div>
+${ME.won?winBox(`<button class="btn p" data-mlv="${ME.lv}">Jogar de novo</button>`):''}`}
+function meTap(i){if(ME.lock||ME.open.includes(i)||ME.done.includes(i))return;ME.open.push(i);
+ if(ME.open.length===2){ME.tries++;const [a,b]=ME.open;if(ME.cards[a]===ME.cards[b]){ME.done.push(a,b);ME.open=[];ME.last=ME.cards[a];if(ME.done.length===ME.cards.length){ME.won=true;pontos(3)}}
+  else{ME.lock=true;setTimeout(()=>{ME.open=[];ME.lock=false;if(view==='game')renderGame()},1300)}}renderGame()}
+
+/* ----- Caça-palavras ----- */
+let CP=null;
+const TEMAS=[['Frutas da feira','BANANA MANGA CAJU GOIABA LIMAO UVA MAMAO ACEROLA CAQUI PERA'],['Comidas de vó','FEIJAO ARROZ BOLO PUDIM PAMONHA CANJICA FAROFA QUINDIM COCADA SOPA'],
+ ['Bichos do quintal','GALINHA GATO PATO CAVALO PORCO SAPO VACA CABRA PERU COELHO'],['Cidades do Brasil','RECIFE NATAL BELEM MANAUS SALVADOR CURITIBA MACEIO PALMAS SANTOS OLINDA'],
+ ['Coisas da cozinha','PANELA FOGAO COLHER CANECA PRATO GARFO TOALHA FACA BULE PENEIRA'],['Futebol','GOL BOLA CRAQUE JUIZ TORCIDA CAMISA TRAVE CHUTE CAMPO TIME'],
+ ['Flores do jardim','ROSA MARGARIDA CRAVO LIRIO ORQUIDEA VIOLETA GIRASSOL BROMELIA TULIPA HORTENSIA'],['Profissões','MEDICO PADEIRO PROFESSOR COSTUREIRA PEDREIRO MOTORISTA CARTEIRO ENFERMEIRA BARBEIRO COZINHEIRO'],
+ ['Brincadeiras de antigamente','PIAO PETECA AMARELINHA PIPA BONECA BOLINHA CIRANDA ESCONDE PULA RODA'],['Cores','AZUL VERDE AMARELO VERMELHO ROXO LARANJA BRANCO PRETO ROSA CINZA']].map(([t,w])=>({t,w:w.split(' ')}));
+const CACA_N=TEMAS.length*3;
+function gerarCaca(lv){const tier=Math.floor(lv/TEMAS.length),tema=TEMAS[lv%TEMAS.length],N=[8,9,10][tier],nw=[5,7,9][tier];
+ let sd=lv*7919+13;const r=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648};
+ const LET='AAAAEEEIIIOOOUURRSSTTNNMMLLCCDDPPBGVF';
+ for(let t=0;t<500;t++){const pool=tema.w.filter(x=>x.length<=N).sort(()=>r()-.5).slice(0,nw);const g=Array(N*N).fill('');let ok=true;
+  for(const w of [...pool].sort((a,b)=>b.length-a.length)){let put=false;for(let k=0;k<200&&!put;k++){const h=r()<.5,rr=Math.floor(r()*(h?N:N-w.length+1)),cc=Math.floor(r()*(h?N-w.length+1:N));
+    let fit=true;for(let i=0;i<w.length;i++){const x=(rr+(h?0:i))*N+cc+(h?i:0);if(g[x]&&g[x]!==w[i]){fit=false;break}}
+    if(fit){for(let i=0;i<w.length;i++)g[(rr+(h?0:i))*N+cc+(h?i:0)]=w[i];put=true}}if(!put){ok=false;break}}
+  if(!ok)continue;for(let i=0;i<g.length;i++)if(!g[i])g[i]=LET[Math.floor(r()*LET.length)];
+  const lines=[];for(let a=0;a<N;a++){lines.push(g.slice(a*N,a*N+N).join(''));let c='';for(let b=0;b<N;b++)c+=g[b*N+a];lines.push(c)}
+  const cnt=w=>lines.reduce((n,l)=>{let i=-1,k=0;while((i=l.indexOf(w,i+1))>=0)k++;const rv=[...w].reverse().join('');if(rv!==w){i=-1;while((i=l.indexOf(rv,i+1))>=0)k++}return n+k},0);
+  if(pool.every(w=>cnt(w)===1))return {t:tema.t,w:pool,g:g.join(''),N}}
+ return null}
+function cpStart(lv){const d=gerarCaca(lv);CP={lv,d,first:-1,found:[],cells:[],won:false,msg:'Toque na primeira letra de uma palavra.',flash:-1};renderGame()}
+function cpHtml(){const {N,g,w,t}=CP.d;return `${lvNav(CACA_N,CP.lv,S.prog.caca||0,'clv')}
+<p style="font-size:1.1rem"><b>Tema: ${t}</b> · ${w.length} palavras, ${N}×${N}</p><div class="cg" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${[...g].map((c,i)=>`<button class="cc ${CP.cells.includes(i)?'on':''} ${CP.first===i?'sel':''} ${CP.flash===i?'hint':''}" data-cc="${i}">${c}</button>`).join('')}</div>
+<p class="gm">${esc(CP.msg)}</p><div class="wl">${w.map(x=>`<span class="${CP.found.includes(x)?'f':''}">${x}</span>`).join('')}</div>
+<div class="btns"><button class="btn" data-cp="hint">${ic('bulb')} Dica</button>${CP.first>=0?'<button class="btn" data-cp="cancel">Cancelar letra</button>':''}</div>
+${CP.won?winBox(CP.lv<CACA_N-1?`<button class="btn p" data-clv="${CP.lv+1}">Próximo nível</button>`:''):''}`}
+function cpTap(i){if(CP.won)return;const {N,g,w}=CP.d;CP.flash=-1;
+ if(CP.first<0){CP.first=i;CP.msg='Agora toque na última letra da palavra.';return renderGame()}
+ const a=CP.first;CP.first=-1;const r1=Math.floor(a/N),c1=a%N,r2=Math.floor(i/N),c2=i%N;let cells=[];
+ if(r1===r2){const s=Math.min(c1,c2),e=Math.max(c1,c2);for(let c=s;c<=e;c++)cells.push(r1*N+c)}
+ else if(c1===c2){const s=Math.min(r1,r2),e=Math.max(r1,r2);for(let r=s;r<=e;r++)cells.push(r*N+c1)}
+ const word=cells.map(k=>g[k]).join(''),rev=[...word].reverse().join('');const hit=w.find(x=>!CP.found.includes(x)&&(x===word||x===rev));
+ if(hit){CP.found.push(hit);CP.cells.push(...cells);CP.msg=`Achou ${hit}!`;if(CP.found.length===w.length){CP.won=true;S.prog.caca=Math.max(S.prog.caca||0,CP.lv+1);pontos(3)}}
+ else CP.msg=cells.length?'Não é uma das palavras. Tente de novo, sem pressa.':'As palavras ficam deitadas ou em pé. Tente de novo.';
+ renderGame()}
+function cpHint(){const {N,g,w}=CP.d,left=w.filter(x=>!CP.found.includes(x));if(!left.length)return;const x=left[0];
+ const rows=[...Array(N)].map((_,r)=>g.slice(r*N,r*N+N)),cols=[...Array(N)].map((_,c)=>[...Array(N)].map((_,r)=>g[r*N+c]).join(''));
+ for(let r=0;r<N;r++){const k=rows[r].indexOf(x);if(k>=0){CP.flash=r*N+k;break}}
+ if(CP.flash<0)for(let c=0;c<N;c++){const k=cols[c].indexOf(x);if(k>=0){CP.flash=k*N+c;break}}
+ CP.msg=`Dica: a palavra ${x} começa na letra que está piscando.`;renderGame()}
+
+
+/* ----- Combinar 3 (troca livre) ----- */
+const C3=[['#d62f25','●'],['#1f5fc4','▲'],['#e9b10c','■'],['#168a4e','◆'],['#7b3fb5','★']];const C3N=7,C3META=[...Array(15)].map((_,i)=>30+i*15);
+let K=null;
+const kr=()=>Math.floor(Math.random()*C3.length);
+function kMatches(b){const m=new Set(),N=C3N;
+ for(let r=0;r<N;r++)for(let c=0;c<N-2;c++){const v=b[r*N+c];if(v>=0&&v===b[r*N+c+1]&&v===b[r*N+c+2]){m.add(r*N+c);m.add(r*N+c+1);m.add(r*N+c+2)}}
+ for(let c=0;c<N;c++)for(let r=0;r<N-2;r++){const v=b[r*N+c];if(v>=0&&v===b[(r+1)*N+c]&&v===b[(r+2)*N+c]){m.add(r*N+c);m.add((r+1)*N+c);m.add((r+2)*N+c)}}return m}
+function kStart(lv){let b;do{b=[...Array(C3N*C3N)].map(kr)}while(kMatches(b).size);K={lv,b,sel:-1,pts:0,meta:C3META[lv],won:false,hint:[],msg:'Toque numa peça e depois numa vizinha para trocar.'};renderGame()}
+function kResolve(){let total=0,round=0;for(;;){const m=kMatches(K.b);if(!m.size)break;round++;total+=m.size;m.forEach(i=>K.b[i]=-1);
+ for(let c=0;c<C3N;c++){const col=[];for(let r=C3N-1;r>=0;r--){const v=K.b[r*C3N+c];if(v>=0)col.push(v)}while(col.length<C3N)col.push(kr());for(let r=C3N-1,k=0;r>=0;r--,k++)K.b[r*C3N+c]=col[k]}}
+ return {total,round}}
+function kTap(i){if(K.won)return;K.hint=[];if(K.sel<0){K.sel=i;K.msg='Agora toque numa peça vizinha (do lado, em cima ou embaixo).';return renderGame()}
+ if(K.sel===i){K.sel=-1;K.msg='Tudo bem, escolha outra peça.';return renderGame()}
+ const a=K.sel,ra=Math.floor(a/C3N),ca=a%C3N,rb=Math.floor(i/C3N),cb=i%C3N;
+ if(Math.abs(ra-rb)+Math.abs(ca-cb)!==1){K.sel=i;K.msg='Essa não é vizinha. Escolhi a nova peça: agora toque numa vizinha dela.';return renderGame()}
+ K.sel=-1;[K.b[a],K.b[i]]=[K.b[i],K.b[a]];const r=kResolve();
+ if(r.total){K.pts+=r.total;K.msg=r.round>1?`Que jogada! ${r.total} peças em sequência.`:`Muito bem! +${r.total} pontos.`}else K.msg='Trocou! Ainda não formou trio, mas pode continuar preparando.';
+ if(K.pts>=K.meta){K.won=true;S.prog.c3=Math.max(S.prog.c3||0,K.lv+1);pontos(3);K.msg='Meta alcançada!'}renderGame()}
+function kHint(){for(let i=0;i<C3N*C3N;i++)for(const j of [i+1,i+C3N]){if(j>=C3N*C3N||(j===i+1&&j%C3N===0))continue;const b=K.b.slice();[b[i],b[j]]=[b[j],b[i]];if(kMatches(b).size){K.hint=[i,j];K.sel=-1;K.msg='Dica: troque as duas peças que estão piscando.';return renderGame()}}
+ K.msg='Não achei trio direto. Troque peças para ir juntando as iguais.';renderGame()}
+function kHtml(){return `<div class="lvls">${lvNav(C3META.length,K.lv,S.prog.c3||0,'klv')}</div>
+<div class="card" style="padding:12px 16px"><b>Como vale:</b> 3 ou mais iguais em linha, deitada ou em pé. Formato de L não vale. Pode trocar qualquer peça com a vizinha, mesmo sem formar trio na hora.</div>
+<p style="font-size:1.15rem"><b>Pontos: ${K.pts} de ${K.meta}</b></p><div class="kbar"><em style="width:${Math.min(100,K.pts/K.meta*100)}%"></em></div>
+<div class="kg">${K.b.map((v,i)=>`<button class="kc ${K.sel===i?'sel':''} ${K.hint.includes(i)?'hint':''}" data-kc="${i}" style="background:${C3[v][0]}" aria-label="Peça ${C3[v][1]}">${C3[v][1]}</button>`).join('')}</div>
+<p class="gm">${esc(K.msg)}</p><div class="btns"><button class="btn" data-ka="hint">${ic('bulb')} Dica</button>${K.sel>=0?'<button class="btn" data-ka="cancel">Cancelar</button>':''}</div>
+${K.won?winBox(K.lv<C3META.length-1?`<button class="btn p" data-klv="${K.lv+1}">Próximo nível</button>`:`<button class="btn p" data-klv="${K.lv}">Jogar de novo</button>`):''}`}
+function winBox(extra){const p=P();return `<div class="card" style="border-color:var(--green);background:var(--greenbg)"><div class="mascot" style="margin:0">${p.art?p.art.replace('class="pet"','class="pet" style="width:72px;height:72px"'):''}<div><h3>${p.nome?`${p.O} ganhou 3 ${p.item}!`:'Você ganhou 3 estrelas!'} Hoje já são ${pts()}.</h3><div class="btns">${extra}<button class="btn" data-go="jogos">Outros jogos</button></div></div></div></div>`}
+V.game=()=>{const j=JOGOS.find(x=>x.id===arg);const body={corrida:()=>`<iframe id="corr" src="corrida.html" title="Corrida do Caramelo" style="width:100%;height:820px;border:0;display:block;margin-top:10px"></iframe>`,c3:kHtml,garrafas:gHtml,sudoku:suHtml,perguntas:pqHtml,memoria:meHtml,caca:cpHtml}[arg]();
+ return `${back('Voltar para os jogos','jogos')}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1>${j.t}</h1><button class="btn" data-tut="${arg}">${ic('play')} Ver o vídeo</button></div>${body}`};
+function renderGame(){if(view!=='game')return;if(arg==='corrida'&&$('corr'))return;app.innerHTML=V.game()}
+function startGame(id){view='game';arg=id;({corrida:()=>renderGame(),c3:()=>kStart(Math.min(S.prog.c3||0,C3META.length-1)),garrafas:()=>gStart(Math.min(S.prog.garrafas||0,DATA.garrafas.length-1)),sudoku:()=>suStart(Math.min(S.prog.sudoku||0,DATA.sudoku.length-1)),perguntas:pqStart,memoria:()=>meStart(0),caca:()=>cpStart(Math.min(S.prog.caca||0,CACA_N-1))})[id]();scrollTo(0,0)}
+
+/* ---------- render e eventos ---------- */
+function render(){if(ON&&!PRONTO){app.innerHTML='<p class="note">Carregando…</p>';return}
+ if(ON){if(!S.casa&&!['entrar','idosonovo','famlogin','famcodigo'].includes(view))view='entrar';if(S.casa&&['entrar','idosonovo','famlogin','famcodigo','boas'].includes(view))view='home';if(S.casa&&S.papel==='familia'&&view==='home')view='familia'}
+ else if(!S.mascote&&view!=='ajustes')view='boas';if(view==='game')return renderGame();
+ app.innerHTML=V[view]();if(view==='tut')tutStart()}
+function fileToData(f,max){return new Promise(r=>{if(f.size>max)return r(null);const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)})}
+function fotoSmall(f){return new Promise(r=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=180,k=Math.min(img.width,img.height);c.width=c.height=s;
+ c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,s,s);r(c.toDataURL('image/jpeg',.75));URL.revokeObjectURL(img.src)};img.onerror=()=>r(null);img.src=URL.createObjectURL(f)})}
+async function addAudio(f,de,quem){if(ON&&S.casa)return API.audio(f,de,quem);const id=Date.now();audios[id]=URL.createObjectURL(f);const url=await fileToData(f,600000);
+ S.msgs.push({id,de,tipo:'audio',url:url||'',quem,q:hora(),lido:de==='idoso'});save();return id}
+
+app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go]');if(!t)return;const d=t.dataset;
+ if(d.say!==undefined)return falar(d.say);
+ if(d.go)return go(d.go);
+ if(d.pick){S.mascote=d.pick;save();return render()}
+ if(d.pet){S.mascote=d.pet;save();if(ON&&S.casa)API.casa({mascote:d.pet});if(view==='boas'){view='home'}toast(d.pet==='nenhum'?'Pronto: tela sem mascote.':`${PETS[d.pet].nome} vai te fazer companhia!`);return render()}
+ if(d.font){S.fonte=+d.font;save();applyFont();return render()}
+ if(d.voz){S.voz=d.voz==='1';save();return render()}
+ if(d.nb){S.check={d:hoje(),s:'mal'};if(ON)API.checkin('mal',d.nb);addMsg({de:'idoso',tipo:'texto',texto:d.nb,alerta:true});toast(`Avisamos ${S.resp?S.resp.nome:'sua família'}: “${d.nb}”.`);return go('home')}
+ if(d.rap){addMsg({de:'idoso',tipo:'texto',texto:d.rap});toast('Mensagem mandada!');return go('home')}
+ if(d.rem){const r=S.remedios.find(x=>x.id==d.rem);r.ok=hoje();save();if(ON)API.tomei(r.id);toast('Anotado! A família vai ver.');return render()}
+ if(d.unrem){S.remedios.find(x=>x.id==d.unrem).ok='';save();if(ON)API.destomei(+d.unrem);return render()}
+ if(d.delrem){if(ON)API.delRem(+d.delrem);S.remedios=S.remedios.filter(x=>x.id!=d.delrem);save();return render()}
+ if(d.tut){if(!TUT[d.tut])return;view='tut';arg=d.tut;render();scrollTo(0,0);return}
+ if(d.play){clearTimeout(tut.timer);pararFala();S.vistos[d.play]=1;save();return startGame(d.play)}
+ if(d.kc)return kTap(+d.kc);if(d.klv)return kStart(+d.klv);if(d.ka){if(d.ka==='hint')kHint();else{K.sel=-1;renderGame()}return}
+ if(d.gb)return gTap(+d.gb);if(d.g)return gAct(d.g);if(d.glv)return gStart(+d.glv);
+ if(d.sc){SU.sel=SU.fix[+d.sc]?-1:+d.sc;return renderGame()}if(d.sn)return suNum(+d.sn);if(d.slv)return suStart(+d.slv);
+ if(d.pa){PQ.resp=+d.pa;if(PQ.resp===PQ.q[PQ.i][2])PQ.ok++;return renderGame()}
+ if(d.pq){if(d.pq==='next'){PQ.i++;PQ.resp=-1;if(PQ.i>=PQ.q.length)pontos(3)}else pqStart();return renderGame()}
+ if(d.mc)return meTap(+d.mc);if(d.mlv)return meStart(+d.mlv);
+ if(d.cc)return cpTap(+d.cc);if(d.clv)return cpStart(+d.clv);if(d.cp){if(d.cp==='hint')cpHint();else{CP.first=-1;CP.msg='Toque na primeira letra de uma palavra.';renderGame()}return}
+ const a=d.act;if(!a)return;
+ if(a==='bem'){S.check={d:hoje(),s:'bem'};if(ON)API.checkin('bem');addMsg({de:'idoso',tipo:'texto',texto:'Acordei bem!'});pontos(1);toast(`${S.resp?S.resp.nome:'Sua família'} já sabe que você acordou bem.`);return render()}
+ if(a==='golpefam'){addMsg({de:'idoso',tipo:'texto',texto:'Recebi uma mensagem estranha. Pode me ajudar a conferir?'+($('gtxt')&&$('gtxt').value?' Mensagem: “'+$('gtxt').value.slice(0,400)+'”':''),alerta:true});toast('Avisamos sua família. Não responda a mensagem até falar com eles.');return}
+ if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
+ if(a==='desv'){S.resp=null;save();return render()}
+ if(a==='sair'){if(ON)await API.sair();S.casa=null;S.papel=null;save();view='entrar';return render()}
+ if(a==='frec'){const tx=$('ft').value.trim();if(!tx)return toast('Escreva o recado.');addMsg({de:'familia',tipo:'texto',texto:tx,quem:$('fq').value.trim()||'Família'});toast('Recado mandado!');return render()}
+ if(a==='addrem'){const n=$('rmn').value.trim();if(!n)return toast('Escreva o nome do remédio.');if(ON){API.addRem(n.slice(0,80),$('rmh').value||'09:00');$('rmn').value='';return toast('Remédio adicionado.')}S.remedios.push({id:Date.now(),nome:n,hora:$('rmh').value||'09:00',ok:''});S.remedios.sort((x,y)=>x.hora.localeCompare(y.hora));save();return render()}
+ if(a==='limpafoto'){if(ON)await API.limparFotos();S.fotos=[];save();if(view==='game'&&arg==='memoria')return meStart(ME.lv);return render()}
+ if(a==='nome'){S.nome=$('nm').value.trim()||'Dona Maria';save();if(ON&&S.casa)API.casa({nome:S.nome.slice(0,60)});toast('Nome salvo.');return}
+ if(a==='reset'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para confirmar';return}if(ON)await sb.auth.signOut();try{localStorage.removeItem('cs-app')}catch(x){}S=JSON.parse(JSON.stringify(DEF));applyFont();view='boas';return render()}
+});
+app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='rec')return gravar(t,'idoso');if(t.id==='frecbtn')return gravar(t,'familia');
+ if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';t.disabled=true;t.textContent='Preparando…';
+  const r=await sb.auth.signInAnonymously();if(r.error){t.disabled=false;t.textContent='Começar';return toast('Não deu para começar agora. Confira a internet.')}
+  const k=await sb.rpc('cs_criar_casa',{p_nome:nm,p_mascote:S.mascote});if(k.error){t.disabled=false;t.textContent='Começar';return toast('Não deu para criar agora. Tente de novo.')}
+  ME_ID=r.data.user.id;S.casa=k.data[0].casa_id;S.codigo=k.data[0].codigo;S.papel='idoso';S.nome=nm;S.msgs=[];S.remedios=[];S.fotos=[];S.resp=null;save();await carregar();view='home';return render()}
+ if(t.id==='flink'){const em=$('fem').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return toast('Confira o e-mail.');t.disabled=true;
+  const r=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});t.disabled=false;
+  $('fmsg').innerHTML=r.error?'<p style="color:var(--red)"><b>Não deu para mandar agora.</b> Espere um minuto e tente de novo.</p>':'<div class="msg me"><b>Pronto! Abra o seu e-mail</b> e toque no link “Entrar”. Ele volta para este app.</div>';return}
+ if(t.id==='fentrar'){const cod=$('fcod').value.trim(),nm=$('fnm').value.trim();if(!cod||!nm)return toast('Preencha o código e o seu nome.');t.disabled=true;
+  const r=await sb.rpc('cs_entrar_casa',{p_codigo:cod,p_nome:nm,p_parentesco:$('fpar').value,p_telefone:$('ftel').value.trim()});t.disabled=false;
+  if(r.error)return toast(/não encontrado/.test(r.error.message)?'Código não encontrado. Confira as letras.':'Não deu para entrar agora.');
+  S.casa=r.data;S.papel='familia';S.meuNome=nm;save();await carregar();view='familia';return render()}
+ if(t.id==='dic')ditar($('txt'),t);if(t.id==='gdic')ditar($('gtxt'),t);
+ if(t.id==='mand'){const tx=$('txt').value.trim();if(!tx)return toast('Escreva ou fale a mensagem.');addMsg({de:'idoso',tipo:'texto',texto:tx});toast('Mensagem mandada!');go('home')}
+ if(t.id==='gchk'){const tx=$('gtxt').value;if(!tx.trim())return toast('Cole ou fale a mensagem primeiro.');const f=SINAIS.filter(([re])=>re.test(tx)).map(x=>x[1]);
+  $('gres').innerHTML=f.length?`<div class="msg" style="background:var(--redbg)"><h3 style="color:var(--red)">Cuidado: tem sinais de golpe</h3><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul><p>Não responda e não pague. Fale com sua família antes.</p></div>`
+  :`<div class="msg"><h3>Não achei os sinais mais comuns</h3><p>Mas isso não garante que é seguro. Se pedir dinheiro ou dados, confirme com a família.</p></div>`}});
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.leg!==undefined){const f=S.fotos[+t.dataset.leg];if(f){f.leg=t.value.slice(0,120);save();if(ON&&f.id){clearTimeout(legT);legT=setTimeout(()=>API.legenda(f.id,f.leg),800)}if(ME)ME.faces.forEach(x=>{if(x.img===f.src)x.leg=f.leg})}}});
+app.addEventListener('change',async e=>{const t=e.target;if(!t.files||!t.files.length)return;
+ if(t.id==='aud'){await addAudio(t.files[0],'idoso',S.nome);toast('Áudio mandado!');go('home')}
+ if(t.id==='faud'){await addAudio(t.files[0],'familia',$('fq').value.trim()||'Família');toast('Áudio mandado!');render()}
+ if(t.id==='ffoto'){toast('Guardando as fotos…');for(const f of [...t.files].slice(0,12)){const d=await fotoSmall(f);if(!d||S.fotos.length>=12)continue;if(ON)await API.foto(d);else S.fotos.push({src:d,leg:''})}save();if(ON)await carregar();render()}
+ if(t.id==='mfoto'){toast('Guardando as fotos…');for(const f of [...t.files].slice(0,12)){const d=await fotoSmall(f);if(!d||S.fotos.length>=12)continue;if(ON)await API.foto(d);else S.fotos.push({src:d,leg:''})}save();if(ON)await carregar();toast('Fotos guardadas! Escreva quem é ou que momento foi.');meStart(ME.lv)}});
+
+addEventListener('message',e=>{const m=e.data;if(!m||m.cs!=='corrida')return;
+ if(m.tipo==='altura'&&$('corr'))$('corr').style.height=Math.max(500,m.h)+'px';
+ if(m.tipo==='pontos'){pontos(m.n);toast(P().nome?`${P().O} ganhou ${m.n} ${P().item}! Hoje: ${pts()}.`:`Você ganhou ${m.n} estrelas! Hoje: ${pts()}.`)}
+ if(m.tipo==='voltar')go('jogos')});
+/* ---------- inicia ---------- */
+const hot=window.claude&&window.claude.hot;
+function start(d){if(d&&d.view&&!['game','tut'].includes(d.view))view=d.view;render()}
+if(hot){hot.snapshot(()=>({view}));hot.ready?hot.ready(start):start(hot.data||{})}else start({});
+onInit();
+if(window.claude&&window.claude.use){claude.use('tts').then(t=>{TTS=t;if(t)render()}).catch(()=>{});claude.use('dictation').then(x=>{DIC=x;if(x&&['enviar','golpe'].includes(view))render()}).catch(()=>{})}
+}
+</script>
+<style>
+.video{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;margin-top:12px}
+.bars{display:flex;gap:6px;margin-bottom:10px}.bars span{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bars em{display:block;height:100%;width:0;background:var(--brown)}
+.stage{position:relative;min-height:220px;background:var(--brownbg);border-radius:16px;display:grid;place-items:center;padding:16px;overflow:hidden}
+.cap{font-size:1.15rem;font-weight:700;min-height:3.2em;margin:12px 0}
+.hand{position:absolute;left:var(--x);top:var(--y);width:44px;height:44px;border-radius:50%;background:rgba(154,74,31,.35);border:3px solid var(--brown);animation:tap 1.4s ease-in-out infinite}
+@keyframes tap{0%,100%{transform:scale(1)}50%{transform:scale(.7)}}
+.tw{display:flex;gap:18px;align-items:flex-end}
+.tb{width:46px;height:150px;border:3px solid var(--soft);border-top:0;border-radius:0 0 16px 16px;display:flex;flex-direction:column-reverse;overflow:hidden;background:var(--card);transition:transform .3s}
+.tb.sel{transform:translateY(-16px)}.tb i{height:25%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px;border-top:1px solid rgba(255,255,255,.4)}
+.tc{font-weight:700;margin-top:10px}
+.ts{display:grid;grid-template-columns:repeat(4,44px);gap:3px}.ts i{height:44px;display:grid;place-items:center;background:var(--card);font-style:normal;font-weight:700;font-size:1.2rem;border-radius:6px}.ts i.sel{outline:3px solid var(--blue)}
+.tq{display:grid;gap:8px;width:min(320px,100%)}.tq i{font-style:normal;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-weight:700}.tq i.ok{border-color:var(--green);background:var(--greenbg)}
+.tm{display:grid;grid-template-columns:repeat(4,56px);gap:8px}.tm i{height:70px;border-radius:10px;background:var(--brown);display:grid;place-items:center;font-size:30px;font-style:normal}.tm i.up{background:var(--card);border:2px solid var(--line)}.tm i.ok{border-color:var(--green)}
+.tw2{display:grid;grid-template-columns:repeat(6,40px);gap:3px}.tw2 i{height:40px;display:grid;place-items:center;background:var(--card);font-style:normal;font-weight:700;border-radius:6px}.tw2 i.on{background:#f5d76e;color:#24180f}
+.lvls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lvls .btn{min-height:48px;padding:6px 14px}
+.gw{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 6px}
+.gb{border:0;background:none;padding:18px 2px 0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:56px}
+.glass{width:52px;height:184px;border:3px solid var(--soft);border-top:0;border-radius:0 0 18px 18px;display:flex;flex-direction:column-reverse;overflow:hidden;background:var(--card);transition:transform .2s}
+.glass i{height:46px;flex:none;display:grid;place-items:center;color:#fff;font-style:normal;font-size:18px;border-top:1px solid rgba(255,255,255,.45)}
+.gb.sel .glass{transform:translateY(-18px);border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
+.gb.done .glass{border-color:var(--green)}.gb.done small{color:var(--green)}
+.gb.hint .glass{animation:hn 1s ease-in-out infinite}@keyframes hn{50%{box-shadow:0 0 0 5px #f5b301}}
+.gw.many{gap:6px}.gw.many .glass{width:40px;height:150px}.gw.many .glass i{height:37px;font-size:15px}.gw.many .gb{min-width:44px}
+.gb small{font-weight:700;color:var(--soft);font-size:.8rem}
+.gm{font-weight:700;font-size:1.15rem;min-height:1.6em}
+.sg{display:grid;max-width:420px;margin:14px auto;border:3px solid var(--ink);border-radius:8px;overflow:hidden}
+.sc{aspect-ratio:1;border:1px solid var(--line);background:var(--card);font-size:1.5rem;font-weight:700;color:var(--blue)}
+.sc.fx{color:var(--ink);background:var(--brownbg)}.sc.sel{background:#dbe8ff;color:#1d4f91}.sc.bad{color:var(--red);background:var(--redbg)}
+.np{display:flex;flex-wrap:wrap;gap:8px}.np .btn{min-width:64px;font-size:1.3rem}
+.mg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.mc{aspect-ratio:3/4;border-radius:14px;border:0;background:var(--brown);font-size:2.2rem;display:grid;place-items:center;overflow:hidden;padding:0}
+.mc.up{background:var(--card);border:2px solid var(--line)}.mc.ok{border:3px solid var(--green);background:var(--greenbg)}.mc img{width:100%;height:100%;object-fit:cover}
+.cg{display:grid;gap:3px;max-width:460px;margin:12px auto}
+.cc{aspect-ratio:1;border:0;border-radius:8px;background:var(--card);font-weight:700;font-size:1.15rem;padding:0;box-shadow:inset 0 0 0 1px var(--line)}
+.cc.on{background:#f5d76e;color:#24180f}.cc.sel{background:#dbe8ff;color:#1d4f91;box-shadow:inset 0 0 0 3px var(--blue)}.cc.hint{animation:hn 1s infinite}
+.lvnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.lvnav b{font-size:1.2rem;text-align:center}.lvnav .btn[disabled]{opacity:.4}
+.lvpick summary,.fotos summary{cursor:pointer;font-weight:700;color:var(--green);min-height:44px;display:flex;align-items:center}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin:8px 0}.lvgrid .btn{min-height:48px;padding:0}.lvgrid .btn.ok{border-color:var(--green);color:var(--green)}.lvgrid .btn.ok.p{color:#fff}
+.regra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.regra .btn{min-height:44px}.regra small{flex-basis:100%;color:var(--soft)}
+.big2{width:100%;min-height:64px;font-size:1.15rem;position:relative;cursor:pointer;margin:8px 0}
+.legrow{display:flex;gap:10px;align-items:center;margin:8px 0}.legrow img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.lembra{display:flex;gap:14px;align-items:center;border-color:var(--green);background:var(--greenbg)}.lembra img{width:120px;height:120px;object-fit:cover;border-radius:14px;flex:none}
+.kbar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 12px}.kbar em{display:block;height:100%;background:var(--green)}
+.kg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:460px;margin:0 auto}
+.kc{aspect-ratio:1;border:0;border-radius:10px;color:#fff;font-size:1.4rem;padding:0}.kc.sel{outline:4px solid var(--ink);outline-offset:-4px;transform:scale(.9)}.kc.hint{animation:hn 1s infinite}
+.tw2 i.sel{outline:3px solid var(--ink)}
+.wl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.wl span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}.wl span.f{text-decoration:line-through;color:var(--green);border-color:var(--green)}
+</style>
+</body>
+</html>

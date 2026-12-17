@@ -207,7 +207,7 @@ let view='home',arg=null;
 function go(v,a){pararFala();clearTimeout(tut.timer);view=v;arg=a;render();scrollTo(0,0)}
 const back=(t='Voltar para o início',to='home')=>`<button class="back" data-go="${to}">${ic('back','width="26" height="26"')} ${t}</button>`;
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
-function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button></div>Companhia Segura · gratuito, sem anúncios e sem cadastro.<br>Protótipo: nomes, horários e recados são exemplos.</footer>`}
+function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button></div>Companhia Segura · gratuito, sem anúncios e sem cadastro.${ON?'':'<br>Protótipo: nomes, horários e recados são exemplos.'}</footer>`}
 
 const V={};
 V.boas=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p>
@@ -240,7 +240,7 @@ V.famcodigo=()=>`<h1>Quem você vai acompanhar?</h1><p class="muted" style="marg
 V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.de==='familia'&&!m.lido).length,
  rt=S.remedios.filter(r=>r.ok===hoje()).length;
  const fala=p.nome?`${p.O} estava te esperando! Toque num botão para começar.`:'Toque num botão para começar.';
- return `<p class="note">Protótipo de demonstração · nomes e horários são exemplos</p>
+ return `${ON?'':'<p class="note">Protótipo de demonstração · nomes e horários são exemplos</p>'}
 <h1>${saud()}, ${esc(S.nome)}!</h1>
 <div class="mascot">${p.art}<div class="bubble"><p><b>${c==='bem'?'Que bom que você acordou bem!':fala}</b></p>${speakBtn(saud()+', '+S.nome+'. '+fala+(nr?` Você tem ${nr} recado novo da família.`:''))}</div></div>
 <div class="btns"><span class="chip">${c?ic('check','width="20"')+' Oi de hoje enviado':'Falta o oi de hoje'}</span><span class="chip">${p.item[0].toUpperCase()+p.item.slice(1)} de hoje: ${pts()}</span></div>

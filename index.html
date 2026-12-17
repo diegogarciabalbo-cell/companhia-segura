@@ -634,7 +634,7 @@ async function domCarregar(){if(!DOM||!DOM.g)return;const id=DOM.g.id;
  if(!DOM||!g.data)return;const antes=DOM.g&&DOM.g.atualizado_em;DOM.g=g.data;const mm=(m.data||[])[0];DOM.mao=mm?mm.pecas:[];DOM.eu=mm?mm.lado:(g.data.jogador_a===ME_ID?'a':'b');
  if(antes&&antes!==g.data.atualizado_em&&g.data.vez===DOM.eu&&g.data.status==='jogando'){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
  if(g.data.status==='fim'&&g.data.vencedor===DOM.eu&&!DOM.premiado[id]){DOM.premiado[id]=1;pontos(5)}
- if(view==='game'&&arg==='domino'){const y=scrollY;renderGame();scrollTo(0,y)}}
+ if(view==='game'&&arg==='domino'&&antes!==g.data.atualizado_em){const y=scrollY;renderGame();scrollTo(0,y)}}
 const dmPontas=m=>m.length?[m[0][0],m[m.length-1][1]]:null;
 const dmCabe=(p,m)=>{const e=dmPontas(m);return !e||e.includes(p[0])||e.includes(p[1])};
 async function domRpc(fn,args){if(DOM.ocupado)return;DOM.ocupado=true;const r=await sb.rpc(fn,args);DOM.ocupado=false;
@@ -823,9 +823,9 @@ if(window.claude&&window.claude.use){claude.use('tts').then(t=>{TTS=t;if(t)rende
 .dm i{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;width:30px;height:30px}.dm i+i{border-left:2px solid #3a2a1c}
 .dm b{border-radius:50%}.dm b.on{background:#24180f}
 .dm.v{flex-direction:column}.dm.v i{width:44px;height:44px;padding:6px;gap:3px}.dm.v i+i{border-left:0;border-top:2px solid #3a2a1c}
-.dmesa .dm.v i{width:30px;height:30px;padding:4px;gap:2px}
+.dmesa .dm i{width:36px;height:36px}.dmesa .dm.v i{width:36px;height:36px;padding:4px;gap:2px}
 .dm.ponta{border-color:var(--brown);box-shadow:0 0 0 3px var(--brown)}
-.dmao{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.dmao .dm{cursor:pointer;opacity:.55}.dmao .dm.ok{opacity:1;box-shadow:0 0 0 4px var(--green)}.dmao .dm.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--blue)}
+.dmao{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.dmao .dm{cursor:pointer;opacity:.7}.dmao .dm.ok{opacity:1;box-shadow:0 0 0 4px var(--green)}.dmao .dm.sel{transform:translateY(-8px);box-shadow:0 0 0 4px var(--blue)}
 .stage .dmao .dm{opacity:1}
 .dmesa{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;background:#1f6b4a;border-radius:16px;padding:14px;min-height:90px;margin:10px 0}
 .dmesa.vazia{color:#e7f7ee;font-weight:700}.dmpontas{text-align:center}

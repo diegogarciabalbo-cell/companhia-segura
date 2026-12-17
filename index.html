@@ -581,7 +581,7 @@ async function addAudio(f,de,quem){if(ON&&S.casa)return API.audio(f,de,quem);con
 app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go]');if(!t)return;const d=t.dataset;
  if(d.say!==undefined)return falar(d.say);
  if(d.go)return go(d.go);
- if(d.pick){S.mascote=d.pick;save();return render()}
+ if(d.pick){S.mascote=d.pick;save();document.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('g',b.dataset.pick===d.pick));return}
  if(d.pet){S.mascote=d.pet;save();if(ON&&S.casa)API.casa({mascote:d.pet});if(view==='boas'){view='home'}toast(d.pet==='nenhum'?'Pronto: tela sem mascote.':`${PETS[d.pet].nome} vai te fazer companhia!`);return render()}
  if(d.font){S.fonte=+d.font;save();applyFont();return render()}
  if(d.voz){S.voz=d.voz==='1';save();return render()}

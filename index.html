@@ -75,6 +75,10 @@ footer .lk button{border:0;background:none;color:var(--green);font-weight:700;te
 .msg.me{background:var(--greenbg)}
 .msg.novo{outline:3px solid var(--brown)}.tag{background:var(--brown);color:#fff;border-radius:6px;padding:0 6px;font-size:.8rem}
 .enviados summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+main a{color:var(--brown);font-weight:700}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:16px 0;font-size:.95rem;line-height:1.45}.consent input{width:28px;height:28px;flex:none;margin-top:2px;accent-color:var(--green)}
+.membro{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+footer .lk .plink{color:var(--green);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .aviso-card{border-color:var(--green);background:var(--greenbg)}
 .msg small{display:block;color:var(--soft)}
 audio{width:100%;margin-top:6px}
@@ -139,20 +143,21 @@ if(CFG&&window.supabase){try{sb=supabase.createClient(CFG.url,CFG.key);ON=true;P
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtQ=t=>{const d=new Date(t),h=new Date(),hh=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===h.toDateString()?'hoje, '+hh:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+', '+hh};
 async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is_anonymous;
- const {data}=await sb.from('cs_membros').select('casa_id,papel,nome').eq('user_id',ME_ID).limit(1);
- if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;save();await carregar()}else if(!CRIANDO){S.casa=null;save()}}
+ const {data}=await sb.from('cs_membros').select('casa_id,papel,nome,consentiu_em').eq('user_id',ME_ID).limit(1);
+ if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;S.semConsent=!data[0].consentiu_em;S.aguardando=false;save();await carregar()}else if(!CRIANDO){S.casa=null;save()}}
 async function onInit(){if(!ON)return;
  try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
  PRONTO=true;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(S.casa)inscrever(false).catch(()=>{});
+ if(!S.casa&&S.aguardando)esperarAprovacao();
  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.cs==='push')carregar()});
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses&&!ses.user.is_anonymous&&!S.casa&&!CRIANDO)aposLogin(ses).then(()=>{if(!S.casa&&!ses.user.is_anonymous)view='famcodigo';render()})});
  setInterval(()=>{if(S.casa&&!document.hidden)carregar()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.casa)carregar()});
  if(!S.casa&&ME_ID&&!S.anon)view='famcodigo';render()}
 async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date();desde.setHours(0,0,0,0);
- const [casa,mem,rem,tom,chk,msg,fot,dmc]=await Promise.all([
+ const [casa,mem,rem,tom,chk,msg,fot,ped,dmc]=await Promise.all([
   sb.from('cs_casas').select('nome,mascote,codigo').eq('id',c).maybeSingle(),
   sb.from('cs_membros').select('user_id,papel,nome,parentesco,telefone').eq('casa_id',c),
   sb.from('cs_remedios').select('id,nome,hora').eq('casa_id',c).order('hora'),
@@ -160,6 +165,7 @@ async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date()
   sb.from('cs_checkins').select('status,motivo,criado_em').eq('casa_id',c).gte('criado_em',desde.toISOString()).order('criado_em',{ascending:false}).limit(1),
   sb.from('cs_mensagens').select('*').eq('casa_id',c).order('criado_em',{ascending:false}).limit(60),
   sb.from('cs_fotos').select('id,path,legenda').eq('casa_id',c).order('id'),
+  sb.from('cs_pedidos').select('id,nome,criado_em').eq('casa_id',c).eq('status','pendente').order('criado_em',{ascending:false}).limit(3),
   sb.from('cs_domino').select('id,nome_a,jogador_a').eq('casa_id',c).eq('status','aguardando').neq('jogador_a',ME_ID||'00000000-0000-0000-0000-000000000000').order('criado_em',{ascending:false}).limit(1)]);
  if(casa.error)return;if(!casa.data){S.casa=null;save();render();return}
  S.nome=casa.data.nome;S.mascote=casa.data.mascote;S.codigo=casa.data.codigo;
@@ -171,6 +177,7 @@ async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date()
  const antes=new Set((S.msgs||[]).map(x=>String(x.id)));S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
  avisarNovos(antes);
  const fs=fot.data||[];let ur=[];if(fs.length){const {data:u}=await sb.storage.from('cs-fotos').createSignedUrls(fs.map(f=>f.path),3600);ur=u||[]}
+ S.pedidos=S.papel==='familia'?(ped&&ped.data)||[]:[];
  S.convite=dmc&&dmc.data&&dmc.data[0]?{id:dmc.data[0].id,nome:dmc.data[0].nome_a}:null;
  S.fotos=fs.map((f,i)=>({id:f.id,path:f.path,src:(ur[i]&&ur[i].signedUrl)||'',leg:f.legenda||''}));save();
  const ae=document.activeElement;if(['home','recados','remedio','familia'].includes(view)&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}
@@ -190,6 +197,9 @@ const API={
  async limparFotos(){const ps=S.fotos.map(f=>f.path).filter(Boolean);if(ps.length)await sb.storage.from('cs-fotos').remove(ps);await sb.from('cs_fotos').delete().eq('casa_id',S.casa)},
  async casa(c){await sb.from('cs_casas').update(c).eq('id',S.casa)},
  async lidos(){await sb.from('cs_mensagens').update({lido:true}).eq('casa_id',S.casa).eq('de_papel',S.papel==='idoso'?'familia':'idoso').eq('lido',false)},
+ async apagar(){try{if(S.papel==='idoso'&&S.casa){for(const b of ['cs-audios','cs-fotos']){const {data}=await sb.storage.from(b).list(S.casa,{limit:1000});const ps=(data||[]).map(f=>S.casa+'/'+f.name);if(ps.length)await sb.storage.from(b).remove(ps)}}
+  const r=await sb.rpc('cs_apagar_meus_dados');if(r.error){toast('Não deu para apagar agora. Tente de novo.');render();return}
+  await sb.auth.signOut();try{localStorage.removeItem('cs-app')}catch(e){}S=JSON.parse(JSON.stringify(DEF));S.mascote=null;view='entrar';toast('Pronto. Seus dados foram apagados.');render()}catch(e){toast('Não deu para apagar agora.')}},
  async sair(){if(S.papel==='familia'&&ME_ID)await sb.from('cs_membros').delete().eq('user_id',ME_ID).eq('casa_id',S.casa);await sb.auth.signOut()}};
 let legT=null;
 /* avisos no celular (push) */
@@ -208,6 +218,7 @@ function avisosCard(){if(!ON||!S.casa||S.avisos)return '';
  if(ehIOS&&!ehApp)return `<div class="card aviso-card"><h3>Receber avisos no iPhone</h3><p>No iPhone, os avisos só chegam com o app na Tela de Início: toque em <b>Compartilhar</b> (o quadrado com a seta), depois em <b>Adicionar à Tela de Início</b>, e abra o app pelo ícone novo.</p></div>`;
  if(!podePush())return '';
  return `<div class="card aviso-card"><h3>${S.papel==='familia'?'Receber avisos de '+esc(S.nome):'Receber avisos dos recados'}</h3><p>${S.papel==='familia'?'O celular avisa quando chegar mensagem ou pedido de ajuda, mesmo com o app fechado.':'O celular avisa quando a família mandar um recado, mesmo com o app fechado.'}</p><div class="btns"><button class="btn p" id="avisos">${ic('spk')} Ativar avisos</button></div></div>`}
+let ESP=null;function esperarAprovacao(){clearInterval(ESP);ESP=setInterval(async()=>{if(!S.aguardando){clearInterval(ESP);return}const {data:{session}}=await sb.auth.getSession();if(!session)return;await aposLogin(session);if(S.casa){clearInterval(ESP);S.aguardando=false;save();toast('Pronto! Este celular foi reconectado.');view='home';render()}},5000)}
 let JA=false,INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(view==='home'||view==='familia')render()});
 function instalarCard(){if(!ON||ehApp||S.semInstalar)return '';
  if(INST)return `<div class="card"><h3>Instalar o Companhia Segura</h3><p>Coloca o ícone na tela do celular, como um aplicativo.</p><div class="btns"><button class="btn p" id="instalar">Instalar o app</button><button class="btn" data-act="seminst">Agora não</button></div></div>`;
@@ -251,7 +262,7 @@ let view='home',arg=null;
 function go(v,a){pararFala();clearTimeout(tut.timer);if(typeof domFechar==='function')domFechar();view=v;arg=a;render();scrollTo(0,0)}
 const back=(t='Voltar para o início',to='home')=>`<button class="back" data-go="${to}">${ic('back','width="26" height="26"')} ${t}</button>`;
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
-function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button></div>Companhia Segura · gratuito, sem anúncios e sem cadastro.${ON?'':'<br>Protótipo: nomes, horários e recados são exemplos.'}</footer>`}
+function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button>${ON?'<a href="privacidade.html" class="plink">Privacidade</a>':''}</div>Companhia Segura · gratuito, sem anúncios e sem cadastro.${ON?'':'<br>Protótipo: nomes, horários e recados são exemplos.'}</footer>`}
 
 const V={};
 V.boas=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p>
@@ -265,12 +276,14 @@ V.boas=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p>
 V.entrar=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p><h1>Quem vai usar este celular?</h1>
 <button class="big g" data-go="idosonovo"><span class="ic">${ic('smile')}</span><span><b>Eu, no dia a dia</b><span>Sem cadastro e sem senha</span></span></button>
 <button class="big o" data-go="famlogin"><span class="ic">${ic('users')}</span><span><b>Sou da família</b><span>Quero acompanhar alguém que eu amo</span></span></button>
-<p class="muted" style="text-align:center">Gratuito e sem anúncios.</p>`;
+<button class="big" data-go="reconectar"><span class="ic">${ic('phone')}</span><span><b>Já usava o app em outro celular?</b><span>Reconectar com o código da família</span></span></button>
+<p class="muted" style="text-align:center">Gratuito e sem anúncios. <a href="privacidade.html">Política de Privacidade</a></p>`;
 V.idosonovo=()=>`${back('Voltar','entrar')}<h1>Vamos começar</h1>
 <label class="f" for="inome">Como você gosta de ser chamado(a)?</label><input class="t" id="inome" placeholder="Ex.: Dona Maria, Seu Zé" maxlength="40">
 <p class="f">Quem vai te fazer companhia?</p><div class="row2">
 <button class="big ${S.mascote==='cao'?'g':''}" data-pick="cao">${DOG}<b>Caramelo</b></button><button class="big ${S.mascote==='gato'?'g':''}" data-pick="gato">${CAT}<b>Mimi</b></button></div>
 <button class="big ${S.mascote==='nenhum'?'g':''}" data-pick="nenhum"><span class="ic">${ic('smile')}</span><b>Sem mascote</b></button>
+<label class="consent"><input type="checkbox" id="icons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>
 <button class="btn p" id="comecar" style="width:100%;min-height:64px;font-size:1.15rem">Começar</button>`;
 V.famlogin=()=>`${back('Voltar','entrar')}<h1>Entrar como família</h1><p class="muted" style="margin:6px 0">Mandamos um link para o seu e-mail. Abra o link neste celular, sem precisar de senha.</p>
 <label class="f" for="fem">Seu e-mail</label><input class="t" id="fem" type="email" autocomplete="email" placeholder="voce@email.com">
@@ -280,7 +293,18 @@ V.famcodigo=()=>`<h1>Quem você vai acompanhar?</h1><p class="muted" style="marg
 <label class="f" for="fnm">Seu nome</label><input class="t" id="fnm" placeholder="Ex.: Ana">
 <label class="f" for="fpar">Parentesco</label><select id="fpar"><option>filha</option><option>filho</option><option>neta</option><option>neto</option><option>sobrinha</option><option>sobrinho</option><option>cuidador(a)</option><option>outro</option></select>
 <label class="f" for="ftel">Telefone</label><input class="t" id="ftel" inputmode="tel" placeholder="(11) 90000-0000">
+${'<label class="consent"><input type="checkbox" id="fcons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>'}
 <div class="btns"><button class="btn p" id="fentrar">${ic('users')} Entrar</button><button class="btn" data-act="sair">Usar outro e-mail</button></div>`;
+V.reconectar=()=>`${back('Voltar','entrar')}<h1>Reconectar este celular</h1><p class="muted" style="margin:6px 0">Peça para alguém da família abrir o app e ver o código em “Família conectada”. Depois que você mandar o pedido, a família precisa aprovar.</p>
+<label class="f" for="rcod">Código da família</label><input class="t" id="rcod" placeholder="CS-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.05em">
+<label class="f" for="rnm">Seu nome</label><input class="t" id="rnm" placeholder="Ex.: Dona Maria" value="${esc(S.nome&&S.nome!=='Dona Maria'?S.nome:'')}">
+${'<label class="consent"><input type="checkbox" id="rcons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>'}
+<div class="btns"><button class="btn p" id="rpedir">${ic('phone')} Pedir para reconectar</button></div>`;
+V.aguardando=()=>`<h1>Pedido enviado!</h1><div class="card aviso-card"><p style="font-size:1.15rem">Agora peça para alguém da família abrir o app e tocar em <b>Aprovar</b>. Assim que aprovarem, este celular entra sozinho.</p></div>
+<p class="muted">Esta tela se atualiza sozinha.</p><div class="btns"><button class="btn" data-act="sair">Cancelar</button></div>`;
+V.consent=()=>`<p class="note">Companhia Segura</p><h1>Antes de continuar</h1><div class="card"><p>Atualizamos o app e agora pedimos sua autorização. O Companhia Segura guarda recados, remédios e pedidos de ajuda só para você e sua família. Nada é vendido nem usado para anúncios, e você pode apagar tudo quando quiser.</p>
+<label class="consent"><input type="checkbox" id="ccons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>
+<div class="btns"><button class="btn p" id="cok" style="min-height:60px">Continuar</button></div></div>`;
 V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.de==='familia'&&!m.lido).length,
  rt=S.remedios.filter(r=>r.ok===hoje()).length;
  const fala=p.nome?`${p.O} estava te esperando! Toque num botão para começar.`:'Toque num botão para começar.';
@@ -364,18 +388,21 @@ ${(()=>{const fm=S.msgs.filter(m=>m.de==='familia').reverse();return fm.length?`
 <div class="btns"><label class="btn" style="cursor:pointer">${ic('photo')} Adicionar fotos<input type="file" id="ffoto" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>${S.fotos.length?'<button class="btn" data-act="limpafoto">Tirar todas</button>':''}</div></div>
 <div class="card"><h2>Remédios</h2>${S.remedios.map(r=>`<p style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${esc(r.hora)} · ${esc(r.nome)}</span><button class="btn" data-delrem="${r.id}">Tirar</button></p>`).join('')}
 <div class="row2"><div><label class="f" for="rmn">Nome</label><input class="t" id="rmn" placeholder="Ex.: Remédio da tireoide"></div><div><label class="f" for="rmh">Horário</label><input class="t" id="rmh" type="time" value="09:00"></div></div>
-<div class="btns"><button class="btn p" data-act="addrem">Adicionar remédio</button></div></div>`};
+<div class="btns"><button class="btn p" data-act="addrem">Adicionar remédio</button></div></div>${famHome?foot():''}`};
 
 function famOnline(){const fam=(S.membros||[]).filter(m=>m.papel==='familia');
- return `${fam.length?fam.map(m=>`<p style="font-size:1.1rem"><b>${esc(m.nome||'Família')}</b>${m.parentesco?' ('+esc(m.parentesco)+')':''}${m.telefone?'<br>'+esc(m.telefone):''}</p>`).join(''):'<p>Ninguém da família entrou ainda.</p>'}
- <p>Código de ${esc(S.nome)}: <b style="font-size:1.3rem;letter-spacing:.04em">${esc(S.codigo||'')}</b></p><p class="muted">Outro familiar instala o app, escolhe “Sou da família”, entra com o e-mail e digita esse código.</p>
+ return `${(S.pedidos||[]).map(pd=>`<div class="card" style="border-color:var(--red);background:var(--redbg)"><h3>Pedido para reconectar um celular</h3><p>Alguém quer conectar um celular novo como <b>${esc(pd.nome||'idoso')}</b>. Aprove só se tiver certeza de que é o celular de vocês.</p><div class="btns"><button class="btn gr" data-ped="${pd.id}" data-ok="1">Aprovar</button><button class="btn" data-ped="${pd.id}" data-ok="0">Recusar</button></div></div>`).join('')}
+ ${fam.length?fam.map(m=>`<div class="membro"><p style="font-size:1.1rem;margin:0"><b>${esc(m.nome||'Família')}</b>${m.parentesco?' ('+esc(m.parentesco)+')':''}${m.user_id===ME_ID?' · você':''}${m.telefone?'<br>'+esc(m.telefone):''}</p>${m.user_id!==ME_ID?`<button class="btn" data-rm="${esc(m.user_id)}" data-rmn="${esc(m.nome||'essa pessoa')}">Remover</button>`:''}</div>`).join(''):'<p>Ninguém da família entrou ainda.</p>'}
+ <p>Código de ${esc(S.nome)}: <b style="font-size:1.3rem;letter-spacing:.04em">${esc(S.codigo||'')}</b></p><p class="muted">Outro familiar instala o app, escolhe “Sou da família”, entra com o e-mail e digita esse código. Não poste o código em grupos ou redes sociais.</p>
+ <div class="btns"><button class="btn" data-act="novocod">Gerar código novo</button></div>
  <div class="btns">${S.papel==='familia'?'<button class="btn" data-act="sair">Sair desta conta</button>':''}</div>`}
-V.ajustes=()=>`${back()}<h1>Ajustes</h1>
+V.ajustes=()=>`${back('Voltar',S.papel==='familia'&&ON?'familia':'home')}<h1>Ajustes</h1>
 <div class="card"><h2>Companhia</h2><div class="btns">${[['cao','Caramelo (cão)'],['gato','Mimi (gata)'],['nenhum','Sem mascote']].map(([k,t])=>`<button class="btn ${S.mascote===k?'p':''}" data-pet="${k}">${t}</button>`).join('')}</div></div>
 <div class="card"><h2>Tamanho da letra</h2><div class="btns">${['Normal','Grande','Muito grande'].map((t,i)=>`<button class="btn ${S.fonte===i?'p':''}" data-font="${i}">${t}</button>`).join('')}</div></div>
 <div class="card"><h2>Leitura em voz alta</h2><p class="muted">Mostra o botão “Ouvir” nas telas e nas explicações dos jogos.</p><div class="btns"><button class="btn ${S.voz?'p':''}" data-voz="1">Ligada</button><button class="btn ${S.voz?'':'p'}" data-voz="0">Desligada</button></div></div>
 <div class="card"><h2>Seu nome</h2><input class="t" id="nm" value="${esc(S.nome)}"><div class="btns"><button class="btn p" data-act="nome">Salvar nome</button></div></div>
-<div class="card"><h2>Recomeçar o protótipo</h2><p class="muted">Apaga tudo o que foi feito neste aparelho.</p><div class="btns"><button class="btn rd" data-act="reset">Apagar e recomeçar</button></div></div>`;
+${ON?`<div class="card"><h2>Privacidade</h2><p>Veja como seus dados são usados na <a href="privacidade.html">Política de Privacidade</a>.</p></div>
+<div class="card" style="border-color:var(--red)"><h2>Apagar meus dados</h2><p class="muted">${S.papel==='idoso'?'Apaga a casa inteira: recados, áudios, fotos, remédios e jogos. A família perde o acesso.':'Apaga o seu vínculo com '+esc(S.nome)+' e as mensagens que você mandou.'} Não dá para desfazer.</p><div class="btns"><button class="btn rd" data-act="apagar">Apagar meus dados</button></div></div>`:`<div class="card"><h2>Recomeçar o protótipo</h2><p class="muted">Apaga tudo o que foi feito neste aparelho.</p><div class="btns"><button class="btn rd" data-act="reset">Apagar e recomeçar</button></div></div>`}`;
 
 /* ---------- jogos ---------- */
 const JOGOS=[
@@ -686,7 +713,7 @@ function startGame(id){view='game';arg=id;({domino:()=>domAbrir(),corrida:()=>re
 
 /* ---------- render e eventos ---------- */
 function render(){if(ON&&!PRONTO){app.innerHTML='<p class="note">Carregando…</p>';return}
- if(ON){if(!S.casa&&!['entrar','idosonovo','famlogin','famcodigo'].includes(view))view='entrar';if(S.casa&&['entrar','idosonovo','famlogin','famcodigo','boas'].includes(view))view='home';if(S.casa&&S.papel==='familia'&&view==='home')view='familia'}
+ if(ON){if(!S.casa&&S.aguardando)view='aguardando';else if(!S.casa&&!['entrar','idosonovo','famlogin','famcodigo','reconectar'].includes(view))view='entrar';if(S.casa&&S.semConsent)view='consent';if(S.casa&&!S.semConsent&&['entrar','idosonovo','famlogin','famcodigo','boas','reconectar','aguardando','consent'].includes(view))view='home';if(S.casa&&S.papel==='familia'&&view==='home')view='familia'}
  else if(!S.mascote&&view!=='ajustes')view='boas';if(view==='game')return renderGame();
  app.innerHTML=V[view]();if(view==='tut')tutStart()}
 function fileToData(f,max){return new Promise(r=>{if(f.size>max)return r(null);const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)})}
@@ -710,6 +737,8 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(d.tut){if(!TUT[d.tut])return;view='tut';arg=d.tut;render();scrollTo(0,0);return}
  if(d.play){clearTimeout(tut.timer);pararFala();S.vistos[d.play]=1;save();return startGame(d.play)}
  if(d.dm)return domAcao(t);
+ if(d.rm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para remover';return}const r=await sb.rpc('cs_remover_membro',{p_user:d.rm});if(r.error)return toast('Não deu para remover agora.');toast((d.rmn||'A pessoa')+' saiu da família.');await carregar();return render()}
+ if(d.ped){const r=await sb.rpc('cs_responder_pedido',{p_id:+d.ped,p_aprovar:d.ok==='1'});if(r.error)return toast('Não deu agora. Tente de novo.');toast(d.ok==='1'?'Aprovado! O celular novo já está conectado.':'Pedido recusado.');await carregar();return render()}
  if(d.kc)return kTap(+d.kc);if(d.klv)return kStart(+d.klv);if(d.ka){if(d.ka==='hint')kHint();else{K.sel=-1;renderGame()}return}
  if(d.gb)return gTap(+d.gb);if(d.g)return gAct(d.g);if(d.glv)return gStart(+d.glv);
  if(d.sc){SU.sel=SU.fix[+d.sc]?-1:+d.sc;return renderGame()}if(d.sn)return suNum(+d.sn);if(d.slv)return suStart(+d.slv);
@@ -722,8 +751,10 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='golpefam'){addMsg({de:'idoso',tipo:'texto',texto:'Recebi uma mensagem estranha. Pode me ajudar a conferir?'+($('gtxt')&&$('gtxt').value?' Mensagem: “'+$('gtxt').value.slice(0,400)+'”':''),alerta:true});toast('Avisamos sua família. Não responda a mensagem até falar com eles.');return}
  if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
  if(a==='desv'){S.resp=null;save();return render()}
+ if(a==='novocod'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo: o código antigo deixa de valer';return}const r=await sb.rpc('cs_novo_codigo');if(r.error)return toast('Não deu agora. Tente de novo.');S.codigo=r.data;save();toast('Código novo: '+r.data);return render()}
+ if(a==='apagar'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=S.papel==='idoso'?'Toque de novo: apaga a casa inteira, sem volta':'Toque de novo: apaga seus dados, sem volta';return}t.disabled=true;await API.apagar();return}
  if(a==='seminst'){S.semInstalar=true;save();return render()}
- if(a==='sair'){if(ON)await API.sair();S.casa=null;S.papel=null;save();view='entrar';return render()}
+ if(a==='sair'){if(ON)await API.sair();S.casa=null;S.papel=null;S.aguardando=false;save();view='entrar';return render()}
  if(a==='frec'){const tx=$('ft').value.trim();if(!tx)return toast('Escreva o recado.');addMsg({de:'familia',tipo:'texto',texto:tx,quem:$('fq').value.trim()||'Família'});toast('Recado mandado!');return render()}
  if(a==='addrem'){const n=$('rmn').value.trim();if(!n)return toast('Escreva o nome do remédio.');if(ON){API.addRem(n.slice(0,80),$('rmh').value||'09:00');$('rmn').value='';return toast('Remédio adicionado.')}S.remedios.push({id:Date.now(),nome:n,hora:$('rmh').value||'09:00',ok:''});S.remedios.sort((x,y)=>x.hora.localeCompare(y.hora));save();return render()}
  if(a==='limpafoto'){if(ON)await API.limparFotos();S.fotos=[];save();if(view==='game'&&arg==='memoria')return meStart(ME.lv);return render()}
@@ -734,7 +765,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)
  if(t.id==='instalar'&&INST){INST.prompt();const r=await INST.userChoice.catch(()=>null);INST=null;if(r&&r.outcome==='accepted')toast('Pronto! O app está na tela do celular.');return render()}
  if(t.id==='avisos'){t.disabled=true;const ok=await inscrever(true).catch(()=>false);t.disabled=false;if(ok){toast('Pronto! Os avisos vão chegar neste celular.');render()}return}
  if(t.id==='rec')return gravar(t,'idoso');if(t.id==='frecbtn')return gravar(t,'familia');
- if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!S.mascote)S.mascote='cao';if(CRIANDO)return;CRIANDO=true;t.disabled=true;t.textContent='Preparando…';
+ if(t.id==='comecar'){const nm=$('inome').value.trim();if(!nm)return toast('Escreva como gosta de ser chamado(a).');if(!$('icons').checked)return toast('Para continuar, marque que concorda com a Política de Privacidade.');if(!S.mascote)S.mascote='cao';if(CRIANDO)return;CRIANDO=true;t.disabled=true;t.textContent='Preparando…';
   let {data:{session:ses0}}=await sb.auth.getSession();let r={data:{user:ses0&&ses0.user},error:null};
   if(!ses0){r=await sb.auth.signInAnonymously()}if(r.error||!r.data.user){CRIANDO=false;t.disabled=false;t.textContent='Começar';return toast('Não deu para começar agora. Confira a internet.')}
   const k=await sb.rpc('cs_criar_casa',{p_nome:nm,p_mascote:S.mascote});if(k.error){CRIANDO=false;t.disabled=false;t.textContent='Começar';return toast('Não deu para criar agora. Tente de novo.')}
@@ -742,10 +773,18 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)
  if(t.id==='flink'){const em=$('fem').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return toast('Confira o e-mail.');t.disabled=true;
   const r=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});t.disabled=false;
   $('fmsg').innerHTML=r.error?'<p style="color:var(--red)"><b>Não deu para mandar agora.</b> Espere um minuto e tente de novo.</p>':'<div class="msg me"><b>Pronto! Abra o seu e-mail</b> e toque no link “Entrar”. Ele volta para este app.</div>';return}
- if(t.id==='fentrar'){const cod=$('fcod').value.trim(),nm=$('fnm').value.trim();if(!cod||!nm)return toast('Preencha o código e o seu nome.');t.disabled=true;
+ if(t.id==='fentrar'){const cod=$('fcod').value.trim(),nm=$('fnm').value.trim();if(!cod||!nm)return toast('Preencha o código e o seu nome.');if(!$('fcons').checked)return toast('Para continuar, marque que concorda com a Política de Privacidade.');t.disabled=true;
   const r=await sb.rpc('cs_entrar_casa',{p_codigo:cod,p_nome:nm,p_parentesco:$('fpar').value,p_telefone:$('ftel').value.trim()});t.disabled=false;
-  if(r.error)return toast(/não encontrado/.test(r.error.message)?'Código não encontrado. Confira as letras.':'Não deu para entrar agora.');
+  if(r.error)return toast(/tentativas/.test(r.error.message)?'Muitas tentativas. Espere uma hora e tente de novo.':'Não deu para entrar agora.');
+  if(!r.data)return toast('Código não encontrado. Confira as letras.');S.semConsent=false;
   S.casa=r.data;S.papel='familia';S.meuNome=nm;save();await carregar();view='familia';return render()}
+ if(t.id==='cok'){if(!$('ccons').checked)return toast('Marque que concorda para continuar.');const r=await sb.rpc('cs_consentir');if(r.error)return toast('Não deu agora. Tente de novo.');S.semConsent=false;save();view='home';return render()}
+ if(t.id==='rpedir'){const cod=$('rcod').value.trim(),nm=$('rnm').value.trim();if(!cod||!nm)return toast('Preencha o código e o seu nome.');if(!$('rcons').checked)return toast('Para continuar, marque que concorda com a Política de Privacidade.');t.disabled=true;
+  let {data:{session:ses0}}=await sb.auth.getSession();if(!ses0){const a=await sb.auth.signInAnonymously();if(a.error){t.disabled=false;return toast('Não deu agora. Confira a internet.')}ses0=a.data.session}
+  ME_ID=ses0.user.id;const r=await sb.rpc('cs_pedir_reconexao',{p_codigo:cod,p_nome:nm});t.disabled=false;
+  if(r.error)return toast(/tentativas/.test(r.error.message)?'Muitas tentativas. Espere uma hora e tente de novo.':/ninguém/.test(r.error.message)?'Ninguém da família entrou ainda para aprovar.':'Não deu agora. Tente de novo.');
+  if(!r.data)return toast('Código não encontrado. Confira as letras.');
+  S.aguardando=true;S.nome=nm;save();view='aguardando';render();esperarAprovacao();return}
  if(t.id==='dic')ditar($('txt'),t);if(t.id==='gdic')ditar($('gtxt'),t);
  if(t.id==='mand'){const tx=$('txt').value.trim();if(!tx)return toast('Escreva ou fale a mensagem.');addMsg({de:'idoso',tipo:'texto',texto:tx});toast('Mensagem mandada!');go('home')}
  if(t.id==='gchk'){const tx=$('gtxt').value;if(!tx.trim())return toast('Cole ou fale a mensagem primeiro.');const f=SINAIS.filter(([re])=>re.test(tx)).map(x=>x[1]);

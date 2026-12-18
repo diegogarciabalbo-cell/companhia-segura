@@ -181,7 +181,7 @@ async function onInit(){if(!ON)return;
  if(!S.casa&&ME_ID&&!S.anon)view='famcodigo';render()}
 async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date();desde.setHours(0,0,0,0);
  const [casa,mem,rem,tom,chk,msg,fot,ped,dmc]=await Promise.all([
-  sb.from('cs_casas').select('nome,mascote,codigo').eq('id',c).maybeSingle(),
+  sb.from('cs_casas').select('nome,mascote,codigo,alerta_hora').eq('id',c).maybeSingle(),
   sb.from('cs_membros').select('user_id,papel,nome,parentesco,telefone').eq('casa_id',c),
   sb.from('cs_remedios').select('id,nome,hora').eq('casa_id',c).order('hora'),
   sb.from('cs_remedio_tomado').select('remedio_id').eq('casa_id',c).eq('dia',hojeISO()),
@@ -191,13 +191,14 @@ async function carregar(){if(!ON||!S.casa)return;const c=S.casa,desde=new Date()
   sb.from('cs_pedidos').select('id,nome,criado_em').eq('casa_id',c).eq('status','pendente').order('criado_em',{ascending:false}).limit(3),
   sb.from('cs_domino').select('id,nome_a,jogador_a').eq('casa_id',c).eq('status','aguardando').neq('jogador_a',ME_ID||'00000000-0000-0000-0000-000000000000').order('criado_em',{ascending:false}).limit(1)]);
  if(casa.error)return;if(!casa.data){S.casa=null;save();render();return}
- S.nome=casa.data.nome;S.mascote=casa.data.mascote;S.codigo=casa.data.codigo;
+ S.nome=casa.data.nome;S.mascote=casa.data.mascote;S.codigo=casa.data.codigo;S.alertaHora=casa.data.alerta_hora||'';
+ try{const vk='cs-visto',ag=Date.now();if(ag-Number(localStorage.getItem(vk)||0)>3600e3){localStorage.setItem(vk,String(ag));sb.rpc('cs_visto').then(()=>{},()=>{})}}catch(e){}
  S.membros=mem.data||[];const fam=S.membros.filter(m=>m.papel==='familia');S.resp=fam.length?{nome:fam[0].nome||'Família',rel:fam[0].parentesco||'',tel:fam[0].telefone||''}:null;
  const tm=new Set((tom.data||[]).map(x=>x.remedio_id));S.remedios=(rem.data||[]).map(r=>({id:r.id,nome:r.nome,hora:r.hora,ok:tm.has(r.id)?hoje():''}));
  S.check=chk.data&&chk.data[0]?{d:hoje(),s:chk.data[0].status}:{d:'',s:''};
  const ms=(msg.data||[]).reverse(),au=ms.filter(m=>m.tipo==='audio'&&m.audio_path&&!audios[m.id]);
  if(au.length){const {data:u}=await sb.storage.from('cs-audios').createSignedUrls(au.map(m=>m.audio_path),3600);(u||[]).forEach((x,i)=>{if(x&&x.signedUrl)audios[au[i].id]=x.signedUrl})}
- const antes=new Set((S.msgs||[]).map(x=>String(x.id)));S.msgs=ms.map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta}));
+ const antes=new Set((S.msgs||[]).map(x=>String(x.id)));S.msgs=ms.filter(m=>!(S.papel!=='familia'&&m.de_nome==='Companhia Segura'&&m.de_papel==='idoso')).map(m=>({id:m.id,de:m.de_papel,tipo:m.tipo,texto:m.texto,quem:m.de_nome,q:fmtQ(m.criado_em),lido:m.lido,alerta:m.alerta,sis:m.de_nome==='Companhia Segura'}));
  avisarNovos(antes);
  const fs=fot.data||[];let ur=[];if(fs.length){const {data:u}=await sb.storage.from('cs-fotos').createSignedUrls(fs.map(f=>f.path),3600);ur=u||[]}
  S.pedidos=S.papel==='familia'?(ped&&ped.data)||[]:[];
@@ -248,7 +249,7 @@ function instalarCard(){if(!ON||ehApp||S.semInstalar)return '';
  if(ehIOS)return `<div class="card"><h3>Deixar como app no iPhone</h3><p>Toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p><div class="btns"><button class="btn" data-act="seminst">Entendi</button></div></div>`;
  return ''}
 function avisarNovos(antes){if(!JA){JA=true;return}const nv=S.msgs.filter(m=>!antes.has(String(m.id))&&m.de!==S.papel&&!String(m.id).startsWith('t'));if(!nv.length)return;
- const m=nv[nv.length-1];toast(m.alerta?`Atenção: ${m.quem||'alguém'} pediu ajuda`:`Chegou ${m.tipo==='audio'?'um áudio':'um recado'} de ${m.quem||(S.papel==='familia'?S.nome:'sua família')}`);
+ const m=nv[nv.length-1];toast(m.sis&&m.alerta?`Atenção: ${S.nome} ainda não deu sinal hoje`:m.alerta?`Atenção: ${m.quem||'alguém'} pediu ajuda`:`Chegou ${m.tipo==='audio'?'um áudio':'um recado'} de ${m.quem||(S.papel==='familia'?S.nome:'sua família')}`);
  try{navigator.vibrate&&navigator.vibrate(m.alerta?[300,120,300]:[150,80,150])}catch(e){}
  try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=new A(),o=c.createOscillator(),g=c.createGain();o.frequency.value=m.alerta?520:880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}}catch(e){}}
 /* gravador de áudio dentro do app */
@@ -335,7 +336,7 @@ V.home=()=>{const p=P(),c=S.check.d===hoje()?S.check.s:'',nr=S.msgs.filter(m=>m.
  return `${ON?'':'<p class="note">Protótipo de demonstração · nomes e horários são exemplos</p>'}
 <h1>${saud()}, ${esc(S.nome)}!</h1>
 <div class="mascot">${p.art}<div class="bubble"><p><b>${c==='bem'?'Que bom que você acordou bem!':fala}</b></p>${speakBtn(saud()+', '+S.nome+'. '+fala+(nr?` Você tem ${nr} recado novo da família.`:''))}</div></div>
-<div class="btns"><span class="chip">${c?ic('check','width="20"')+' Oi de hoje enviado':'Falta o oi de hoje'}</span><span class="chip">${p.item[0].toUpperCase()+p.item.slice(1)} de hoje: ${pts()}</span></div>
+<div class="btns"><span class="chip">${c?ic('check','width="20"')+' Oi de hoje enviado':'Falta o oi de hoje'+(ON&&S.alertaHora&&S.resp?' · até '+esc(S.alertaHora.replace(':00','h').replace(':','h')):'')}</span><span class="chip">${p.item[0].toUpperCase()+p.item.slice(1)} de hoje: ${pts()}</span></div>
 ${c?'':`<div class="row2">
 <button class="big g" data-act="bem"><span class="ic">${ic('smile')}</span><b>Acordei bem</b><span>A família fica sabendo</span></button>
 <button class="big r" data-go="naobem"><span class="ic">${ic('sad')}</span><b>Não estou bem</b><span>Peço ajuda</span></button></div>`}
@@ -417,6 +418,7 @@ ${ON?`<p class="muted" style="margin-top:12px">${esc(S.nome||'Seu familiar')} pr
 
 function famOnline(){const fam=(S.membros||[]).filter(m=>m.papel==='familia');
  return `${(S.pedidos||[]).map(pd=>`<div class="card" style="border-color:var(--red);background:var(--redbg)"><h3>Pedido para reconectar um celular</h3><p>Alguém quer conectar um celular novo como <b>${esc(pd.nome||'idoso')}</b>. Aprove só se tiver certeza de que é o celular de vocês.</p><div class="btns"><button class="btn gr" data-ped="${pd.id}" data-ok="1">Aprovar</button><button class="btn" data-ped="${pd.id}" data-ok="0">Recusar</button></div></div>`).join('')}
+ ${S.papel==='familia'?`<div class="card"><h2>Aviso se não der sinal</h2><p class="muted">Se ${esc(S.nome)} não apertar “Acordei bem” até este horário, todos da família recebem um aviso.</p><label class="f" for="alh">Horário do aviso</label><select id="alh">${['','08:00','09:00','10:00','11:00','12:00','14:00'].map(h=>`<option value="${h}"${(S.alertaHora||'')===h?' selected':''}>${h?h.replace(':00','h'):'Desligado'}</option>`).join('')}</select><div class="btns"><button class="btn p" data-act="alerta">Salvar horário</button></div></div>`:''}
  ${fam.length?fam.map(m=>`<div class="membro"><p style="font-size:1.1rem;margin:0"><b>${esc(m.nome||'Família')}</b>${m.parentesco?' ('+esc(m.parentesco)+')':''}${m.user_id===ME_ID?' · você':''}${m.telefone?'<br>'+esc(m.telefone):''}</p>${m.user_id!==ME_ID?`<button class="btn" data-rm="${esc(m.user_id)}" data-rmn="${esc(m.nome||'essa pessoa')}">Remover</button>`:''}</div>`).join(''):'<p>Ninguém da família entrou ainda.</p>'}
  <p>Código de ${esc(S.nome)}: <b style="font-size:1.3rem;letter-spacing:.04em">${esc(S.codigo||'')}</b></p><p class="muted">Outro familiar instala o app, escolhe “Sou da família”, entra com o e-mail e digita esse código. Não poste o código em grupos ou redes sociais.</p>
  <div class="btns"><button class="btn" data-act="novocod">Gerar código novo</button></div>
@@ -777,6 +779,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
  if(a==='desv'){S.resp=null;save();return render()}
  if(a==='deixar'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para deixar de acompanhar';return}const r=await sb.rpc('cs_deixar_casa');if(r.error)return toast('Não deu agora. Tente de novo.');S.casa=null;S.papel=null;save();view='famcodigo';toast('Você deixou de acompanhar.');return render()}
+ if(a==='alerta'){const v=$('alh').value||null;const r=await sb.from('cs_casas').update({alerta_hora:v}).eq('id',S.casa);if(r.error)return toast('Não deu para salvar agora.');S.alertaHora=v||'';save();toast(v?'Pronto: aviso às '+v.replace(':00','h')+' se não houver sinal.':'Aviso desligado.');return render()}
  if(a==='novocod'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo: o código antigo deixa de valer';return}const r=await sb.rpc('cs_novo_codigo');if(r.error)return toast('Não deu agora. Tente de novo.');S.codigo=r.data;save();toast('Código novo: '+r.data);return render()}
  if(a==='apagar'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=S.papel==='idoso'?'Toque de novo: apaga a casa inteira, sem volta':'Toque de novo: apaga seus dados, sem volta';return}t.disabled=true;await API.apagar();return}
  if(a==='seminst'){S.semInstalar=true;save();return render()}

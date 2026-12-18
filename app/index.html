@@ -134,9 +134,22 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=id=>document.getElementById(id);
 const app=$('app');
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
-function pontos(n){if(S.pts.d!==hoje())S.pts={d:hoje(),n:0};S.pts.n+=n;save();return S.pts.n}
+/* ---------- voz do mascote (áudios gravados) ---------- */
+let VZ=null,VZ_PEND=null,VZ_T=0,VZ_DIA=0;
+function voz(ev,primeiro){if(!S.voz||S.papel==='familia'||!S.mascote||S.mascote==='nenhum')return;
+ const pet=S.mascote==='gato'?'mimi':'caramelo',src='vozes/'+pet+'-'+ev+'.mp3';
+ try{pararFala();if(VZ)VZ.pause();VZ=new Audio(src);VZ_T=Date.now();VZ.play().catch(()=>{if(primeiro)VZ_PEND=src})}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(!VZ_PEND)return;const src=VZ_PEND;VZ_PEND=null;setTimeout(()=>{if(Date.now()-VZ_T<400)return;try{VZ=new Audio(src);VZ.play().catch(()=>{})}catch(e){}},300)},{once:false});
+function vozDoDia(){if(S.papel==='familia'||view!=='home'||(ON&&(!PRONTO||!S.casa)))return;if(VZ&&!VZ.paused&&!VZ.ended){clearTimeout(VZ_DIA);VZ_DIA=setTimeout(vozDoDia,1500);return}const h=new Date().getHours(),d=hoje();S.vzd=S.vzd||{};
+ if(h>=5&&h<12&&S.vzd.bd!==d){S.vzd.bd=d;save();return voz('bom-dia',true)}
+ if(h>=19&&S.vzd.bn!==d){S.vzd.bn=d;save();return voz('boa-noite',true)}
+ const agora=String(h).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0');
+ const pend=(S.remedios||[]).filter(r=>r.ok!==hoje()&&r.hora<=agora);
+ if(pend.length){const ja=S.vzd.rd===d?(S.vzd.r||[]):[];const novo=pend.find(r=>!ja.includes(String(r.id)));
+  if(novo){S.vzd.rd=d;S.vzd.r=ja.concat(String(novo.id));save();voz('hora-do-remedio',true)}}}
+function pontos(n){if(n>=3)voz('muito-bem');if(S.pts.d!==hoje())S.pts={d:hoje(),n:0};S.pts.n+=n;save();return S.pts.n}
 function pts(){return S.pts.d===hoje()?S.pts.n:0}
-function addMsg(m){if(ON&&S.casa){S.msgs.push(Object.assign({id:'t'+Date.now(),q:'agora',lido:false},m));API.msg(m);return}S.msgs.push(Object.assign({id:Date.now(),q:hora(),lido:false},m));save()}
+function addMsg(m){if(m.de==='idoso'&&S.papel!=='familia'&&!m.alerta&&m.texto!=='Acordei bem!')voz('recebi-seu-recado');if(ON&&S.casa){S.msgs.push(Object.assign({id:'t'+Date.now(),q:'agora',lido:false},m));API.msg(m);return}S.msgs.push(Object.assign({id:Date.now(),q:hora(),lido:false},m));save()}
 function applyFont(){document.documentElement.style.setProperty('--fs',[17,19,22][S.fonte]+'px')}
 applyFont();
 
@@ -269,7 +282,7 @@ function ditar(alvo,btn){if(!DIC){if(!SRec)return;if(btn._sr){btn._sr.stop();ret
 
 /* ---------- navegação ---------- */
 let view='home',arg=null;
-function go(v,a){pararFala();clearTimeout(tut.timer);if(typeof domFechar==='function')domFechar();view=v;arg=a;render();scrollTo(0,0)}
+function go(v,a){pararFala();if(v==='jogos'&&view==='home')setTimeout(()=>voz('vamos-jogar'),50);clearTimeout(tut.timer);if(typeof domFechar==='function')domFechar();view=v;arg=a;render();scrollTo(0,0)}
 const back=(t='Voltar para o início',to='home')=>`<button class="back" data-go="${to}">${ic('back','width="26" height="26"')} ${t}</button>`;
 function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function foot(){return `<footer><div class="lk"><button data-go="familia">Área da família</button><button data-go="ajustes">Ajustes</button>${ON?'<a href="../privacidade.html" class="plink">Privacidade</a>':''}</div>Companhia Segura · gratuito, sem anúncios e sem cadastro.${ON?'':'<br>Protótipo: nomes, horários e recados são exemplos.'}</footer>`}
@@ -392,8 +405,9 @@ ${famHome?avisosCard():''}${famHome&&S.convite?`<div class="card aviso-card"><h2
 <div class="card"><h2>Mensagens de ${esc(S.nome)}</h2>${de.length?de.slice(0,8).map(m=>msgHtml(m)).join(''):'<p class="muted">Nada ainda.</p>'}
 ${(()=>{const fm=S.msgs.filter(m=>m.de==='familia').reverse();return fm.length?`<details class="enviados"><summary><b>Recados que a família mandou (${fm.length})</b></summary>${fm.slice(0,20).map(m=>msgHtml(m)).join('')}</details>`:''})()}</div>
 <div class="card"><h2>Mandar recado</h2><label class="f" for="fq">Quem está mandando</label><input class="t" id="fq" value="${esc(S.resp?S.resp.nome+' ('+S.resp.rel+')':'')}" placeholder="Ex.: Ana (filha)">
-<label class="f" for="ft">Texto</label><textarea id="ft" placeholder="Escreva um recado carinhoso"></textarea>
-<div class="btns"><button class="btn p" data-act="frec">Mandar texto</button>${ON?`<button class="btn" id="frecbtn">${ic('mic')} Gravar áudio aqui</button>`:''}<label class="btn" style="cursor:pointer">${ic('mic')} Mandar áudio<input type="file" id="faud" accept="audio/*" capture style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>
+${ON?`<p class="muted" style="margin-top:12px">${esc(S.nome||'Seu familiar')} prefere ouvir a sua voz. Um áudio curto vale mais que um texto.</p><button class="btn gr" id="frecbtn" style="width:100%;min-height:64px;font-size:1.1rem;margin:6px 0">${ic('mic')} Gravar áudio aqui</button><p class="muted" style="text-align:center;font-size:.9rem">Toque, fale, e toque de novo para mandar.</p>`:''}
+<label class="f" for="ft">${ON?'Ou escreva':'Texto'}</label><textarea id="ft" placeholder="Escreva um recado carinhoso"></textarea>
+<div class="btns"><button class="btn p" data-act="frec">Mandar texto</button><label class="btn" style="cursor:pointer">${ic('mic')} ${ON?'Mandar áudio do gravador':'Mandar áudio'}<input type="file" id="faud" accept="audio/*" capture style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>
 <div class="card"><h2>Fotos para o jogo da memória</h2><p class="muted">As fotos aparecem no jogo da memória. Escreva quem é ou que momento foi, para ajudar a lembrar.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">${S.fotos.map((f,i)=>`<img src="${f.src}" alt="Foto ${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:12px">`).join('')}</div>
 <div class="btns"><label class="btn" style="cursor:pointer">${ic('photo')} Adicionar fotos<input type="file" id="ffoto" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>${S.fotos.length?'<button class="btn" data-act="limpafoto">Tirar todas</button>':''}</div></div>
@@ -723,14 +737,14 @@ function renderGame(){if(view!=='game')return;if(arg==='corrida'&&$('corr'))retu
 function startGame(id){view='game';arg=id;({domino:()=>domAbrir(),corrida:()=>renderGame(),c3:()=>kStart(Math.min(S.prog.c3||0,C3META.length-1)),garrafas:()=>gStart(Math.min(S.prog.garrafas||0,DATA.garrafas.length-1)),sudoku:()=>suStart(Math.min(S.prog.sudoku||0,DATA.sudoku.length-1)),perguntas:pqStart,memoria:()=>meStart(0),caca:()=>cpStart(Math.min(S.prog.caca||0,CACA_N-1))})[id]();scrollTo(0,0)}
 
 /* ---------- render e eventos ---------- */
-function render(){if(ON&&!PRONTO){app.innerHTML='<p class="note">Carregando…</p>';return}
+function render(){clearTimeout(VZ_DIA);VZ_DIA=setTimeout(vozDoDia,700);if(ON&&!PRONTO){app.innerHTML='<p class="note">Carregando…</p>';return}
  if(ON){if(!S.casa&&S.aguardando)view='aguardando';else if(!S.casa&&!['entrar','idosonovo','famlogin','famcodigo','reconectar'].includes(view))view='entrar';if(S.casa&&S.semConsent)view='consent';if(S.casa&&!S.semConsent&&['entrar','idosonovo','famlogin','famcodigo','boas','reconectar','aguardando','consent'].includes(view))view='home';if(S.casa&&S.papel==='familia'&&view==='home')view='familia'}
  else if(!S.mascote&&view!=='ajustes')view='boas';if(view==='game')return renderGame();
  app.innerHTML=V[view]();if(view==='tut')tutStart()}
 function fileToData(f,max){return new Promise(r=>{if(f.size>max)return r(null);const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)})}
 function fotoSmall(f){return new Promise(r=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=180,k=Math.min(img.width,img.height);c.width=c.height=s;
  c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,s,s);r(c.toDataURL('image/jpeg',.75));URL.revokeObjectURL(img.src)};img.onerror=()=>r(null);img.src=URL.createObjectURL(f)})}
-async function addAudio(f,de,quem){if(ON&&S.casa)return API.audio(f,de,quem);const id=Date.now();audios[id]=URL.createObjectURL(f);const url=await fileToData(f,600000);
+async function addAudio(f,de,quem){if(de==='idoso'&&S.papel!=='familia')voz('recebi-seu-recado');if(ON&&S.casa)return API.audio(f,de,quem);const id=Date.now();audios[id]=URL.createObjectURL(f);const url=await fileToData(f,600000);
  S.msgs.push({id,de,tipo:'audio',url:url||'',quem,q:hora(),lido:de==='idoso'});save();return id}
 
 app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go]');if(!t)return;const d=t.dataset;
@@ -758,7 +772,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(d.mc)return meTap(+d.mc);if(d.mlv)return meStart(+d.mlv);
  if(d.cc)return cpTap(+d.cc);if(d.clv)return cpStart(+d.clv);if(d.cp){if(d.cp==='hint')cpHint();else{CP.first=-1;CP.msg='Toque na primeira letra de uma palavra.';renderGame()}return}
  const a=d.act;if(!a)return;
- if(a==='bem'){S.check={d:hoje(),s:'bem'};if(ON)API.checkin('bem');addMsg({de:'idoso',tipo:'texto',texto:'Acordei bem!'});pontos(1);toast(`${S.resp?S.resp.nome:'Sua família'} já sabe que você acordou bem.`);return render()}
+ if(a==='bem'){S.check={d:hoje(),s:'bem'};if(ON)API.checkin('bem');addMsg({de:'idoso',tipo:'texto',texto:'Acordei bem!'});pontos(1);voz('acordei-bem');toast(`${S.resp?S.resp.nome:'Sua família'} já sabe que você acordou bem.`);return render()}
  if(a==='golpefam'){addMsg({de:'idoso',tipo:'texto',texto:'Recebi uma mensagem estranha. Pode me ajudar a conferir?'+($('gtxt')&&$('gtxt').value?' Mensagem: “'+$('gtxt').value.slice(0,400)+'”':''),alerta:true});toast('Avisamos sua família. Não responda a mensagem até falar com eles.');return}
  if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
  if(a==='desv'){S.resp=null;save();return render()}

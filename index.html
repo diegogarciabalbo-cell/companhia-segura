@@ -200,7 +200,7 @@ const API={
  async apagar(){try{if(S.papel==='idoso'&&S.casa){for(const b of ['cs-audios','cs-fotos']){const {data}=await sb.storage.from(b).list(S.casa,{limit:1000});const ps=(data||[]).map(f=>S.casa+'/'+f.name);if(ps.length)await sb.storage.from(b).remove(ps)}}
   const r=await sb.rpc('cs_apagar_meus_dados');if(r.error){toast('Não deu para apagar agora. Tente de novo.');render();return}
   await sb.auth.signOut();try{localStorage.removeItem('cs-app')}catch(e){}S=JSON.parse(JSON.stringify(DEF));S.mascote=null;view='entrar';toast('Pronto. Seus dados foram apagados.');render()}catch(e){toast('Não deu para apagar agora.')}},
- async sair(){if(S.papel==='familia'&&ME_ID)await sb.from('cs_membros').delete().eq('user_id',ME_ID).eq('casa_id',S.casa);await sb.auth.signOut()}};
+ async sair(){await sb.auth.signOut()}};
 let legT=null;
 /* avisos no celular (push) */
 const VAPID='BHoNgBpqxiPn7CsPT_opatVisPwiCtNN_dD6gDs4z9At45NYboMnq2kS5L6BHzRb7eCyoxsaGsyk4X-QwJKxKew';
@@ -274,6 +274,7 @@ V.boas=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p>
 <button class="big" data-pet="nenhum"><span class="ic">${ic('smile')}</span><span><b>Sem mascote</b><span>Tela mais simples, só com os botões</span></span></button>`;
 
 V.entrar=()=>`<p class="note">Bem-vindo(a) ao Companhia Segura</p><h1>Quem vai usar este celular?</h1>
+${ehIOS&&!ehApp?`<div class="card aviso-card"><h3>No iPhone, faça isto primeiro</h3><p>Toque em <b>Compartilhar</b> (o quadrado com a seta) → <b>Adicionar à Tela de Início</b>, e abra o app pelo ícone novo. Assim o app não se perde e os avisos funcionam.</p></div>`:''}
 <button class="big g" data-go="idosonovo"><span class="ic">${ic('smile')}</span><span><b>Eu, no dia a dia</b><span>Sem cadastro e sem senha</span></span></button>
 <button class="big o" data-go="famlogin"><span class="ic">${ic('users')}</span><span><b>Sou da família</b><span>Quero acompanhar alguém que eu amo</span></span></button>
 <button class="big" data-go="reconectar"><span class="ic">${ic('phone')}</span><span><b>Já usava o app em outro celular?</b><span>Reconectar com o código da família</span></span></button>
@@ -295,7 +296,7 @@ V.famcodigo=()=>`<h1>Quem você vai acompanhar?</h1><p class="muted" style="marg
 <label class="f" for="ftel">Telefone</label><input class="t" id="ftel" inputmode="tel" placeholder="(11) 90000-0000">
 ${'<label class="consent"><input type="checkbox" id="fcons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>'}
 <div class="btns"><button class="btn p" id="fentrar">${ic('users')} Entrar</button><button class="btn" data-act="sair">Usar outro e-mail</button></div>`;
-V.reconectar=()=>`${back('Voltar','entrar')}<h1>Reconectar este celular</h1><p class="muted" style="margin:6px 0">Peça para alguém da família abrir o app e ver o código em “Família conectada”. Depois que você mandar o pedido, a família precisa aprovar.</p>
+V.reconectar=()=>`${back('Voltar','entrar')}<h1>Reconectar este celular</h1><p class="muted" style="margin:6px 0">Digite o código da sua casa. Ele aparece no celular antigo, em “Área da família”, ou no celular de alguém da família. Se já houver família conectada, ela precisa aprovar.</p>
 <label class="f" for="rcod">Código da família</label><input class="t" id="rcod" placeholder="CS-XXXX-XXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.05em">
 <label class="f" for="rnm">Seu nome</label><input class="t" id="rnm" placeholder="Ex.: Dona Maria" value="${esc(S.nome&&S.nome!=='Dona Maria'?S.nome:'')}">
 ${'<label class="consent"><input type="checkbox" id="rcons"> <span>Li e concordo com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> e autorizo o uso dos dados de saúde (remédios e pedidos de ajuda) para o cuidado junto com a família.</span></label>'}
@@ -395,7 +396,7 @@ function famOnline(){const fam=(S.membros||[]).filter(m=>m.papel==='familia');
  ${fam.length?fam.map(m=>`<div class="membro"><p style="font-size:1.1rem;margin:0"><b>${esc(m.nome||'Família')}</b>${m.parentesco?' ('+esc(m.parentesco)+')':''}${m.user_id===ME_ID?' · você':''}${m.telefone?'<br>'+esc(m.telefone):''}</p>${m.user_id!==ME_ID?`<button class="btn" data-rm="${esc(m.user_id)}" data-rmn="${esc(m.nome||'essa pessoa')}">Remover</button>`:''}</div>`).join(''):'<p>Ninguém da família entrou ainda.</p>'}
  <p>Código de ${esc(S.nome)}: <b style="font-size:1.3rem;letter-spacing:.04em">${esc(S.codigo||'')}</b></p><p class="muted">Outro familiar instala o app, escolhe “Sou da família”, entra com o e-mail e digita esse código. Não poste o código em grupos ou redes sociais.</p>
  <div class="btns"><button class="btn" data-act="novocod">Gerar código novo</button></div>
- <div class="btns">${S.papel==='familia'?'<button class="btn" data-act="sair">Sair desta conta</button>':''}</div>`}
+ ${S.papel==='familia'?`<div class="btns"><button class="btn" data-act="sair">Sair da conta neste celular</button><button class="btn rd" data-act="deixar">Deixar de acompanhar</button></div><p class="muted" style="font-size:.85rem">“Sair” só desconecta este aparelho; o vínculo continua. “Deixar de acompanhar” tira você da família de ${esc(S.nome)}.</p>`:''}`}
 V.ajustes=()=>`${back('Voltar',S.papel==='familia'&&ON?'familia':'home')}<h1>Ajustes</h1>
 <div class="card"><h2>Companhia</h2><div class="btns">${[['cao','Caramelo (cão)'],['gato','Mimi (gata)'],['nenhum','Sem mascote']].map(([k,t])=>`<button class="btn ${S.mascote===k?'p':''}" data-pet="${k}">${t}</button>`).join('')}</div></div>
 <div class="card"><h2>Tamanho da letra</h2><div class="btns">${['Normal','Grande','Muito grande'].map((t,i)=>`<button class="btn ${S.fonte===i?'p':''}" data-font="${i}">${t}</button>`).join('')}</div></div>
@@ -751,6 +752,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button,[data-go
  if(a==='golpefam'){addMsg({de:'idoso',tipo:'texto',texto:'Recebi uma mensagem estranha. Pode me ajudar a conferir?'+($('gtxt')&&$('gtxt').value?' Mensagem: “'+$('gtxt').value.slice(0,400)+'”':''),alerta:true});toast('Avisamos sua família. Não responda a mensagem até falar com eles.');return}
  if(a==='vinc'){const n=$('rn').value.trim(),tel=$('rt').value.trim();if(!n){toast('Escreva o nome do responsável.');return}S.resp={nome:n,rel:$('rr').value,tel};save();toast(`${n} agora é o responsável.`);return render()}
  if(a==='desv'){S.resp=null;save();return render()}
+ if(a==='deixar'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo para deixar de acompanhar';return}const r=await sb.rpc('cs_deixar_casa');if(r.error)return toast('Não deu agora. Tente de novo.');S.casa=null;S.papel=null;save();view='famcodigo';toast('Você deixou de acompanhar.');return render()}
  if(a==='novocod'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Toque de novo: o código antigo deixa de valer';return}const r=await sb.rpc('cs_novo_codigo');if(r.error)return toast('Não deu agora. Tente de novo.');S.codigo=r.data;save();toast('Código novo: '+r.data);return render()}
  if(a==='apagar'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=S.papel==='idoso'?'Toque de novo: apaga a casa inteira, sem volta':'Toque de novo: apaga seus dados, sem volta';return}t.disabled=true;await API.apagar();return}
  if(a==='seminst'){S.semInstalar=true;save();return render()}
@@ -784,6 +786,7 @@ app.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)
   ME_ID=ses0.user.id;const r=await sb.rpc('cs_pedir_reconexao',{p_codigo:cod,p_nome:nm});t.disabled=false;
   if(r.error)return toast(/tentativas/.test(r.error.message)?'Muitas tentativas. Espere uma hora e tente de novo.':/ninguém/.test(r.error.message)?'Ninguém da família entrou ainda para aprovar.':'Não deu agora. Tente de novo.');
   if(!r.data)return toast('Código não encontrado. Confira as letras.');
+  if(r.data===-1){const {data:{session}}=await sb.auth.getSession();await aposLogin(session);S.aguardando=false;save();toast('Pronto! Este celular foi reconectado.');view='home';return render()}
   S.aguardando=true;S.nome=nm;save();view='aguardando';render();esperarAprovacao();return}
  if(t.id==='dic')ditar($('txt'),t);if(t.id==='gdic')ditar($('gtxt'),t);
  if(t.id==='mand'){const tx=$('txt').value.trim();if(!tx)return toast('Escreva ou fale a mensagem.');addMsg({de:'idoso',tipo:'texto',texto:tx});toast('Mensagem mandada!');go('home')}

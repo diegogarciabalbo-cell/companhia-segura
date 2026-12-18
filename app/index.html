@@ -441,10 +441,10 @@ const JOGOS=[
  {id:'c3',t:'Combinar 3',d:'Junte 3 peças iguais em linha',g:'50'},
  {id:'memoria',t:'Memória da família',d:'Ache os pares das fotos de quem você ama',g:'70'},
  {id:'caca',t:'Caça-palavras',d:'Frutas, comidas de vó, bichos',g:'70'}];
-V.jogos=()=>`${back()}<h1>Jogar</h1><p class="muted" style="margin:6px 0">Escolha um jogo, sem pressa. Antes de começar, um vídeo curto mostra como se joga.${P().nome?` Terminou um jogo, ${P().o} ganha ${P().item}.`:''}</p>
+V.jogos=()=>`${back()}<h1>Jogar</h1><p class="muted" style="margin:6px 0">Jogos para quem tem 50+. Escolha um, sem pressa. Antes de começar, um vídeo curto mostra como se joga.${P().nome?` Terminou um jogo, ${P().o} ganha ${P().item}.`:''}</p>
 ${ON?`<h3 style="margin-top:18px">Para jogar junto</h3>${JOGOS.filter(j=>j.g==='jun').map(jb).join('')}`:''}
-<h3 style="margin-top:18px">Desafio 50+ · para pensar um pouco mais</h3>${JOGOS.filter(j=>j.g==='50').map(jb).join('')}
-<h3 style="margin-top:18px">Tranquilo 70+ · para relaxar</h3>${JOGOS.filter(j=>j.g==='70').map(jb).join('')}`;
+<h3 style="margin-top:18px">Desafio · para pensar um pouco mais</h3>${JOGOS.filter(j=>j.g==='50').map(jb).join('')}
+<h3 style="margin-top:18px">Tranquilo · para relaxar</h3>${JOGOS.filter(j=>j.g==='70').map(jb).join('')}`;
 const jb=j=>`<button class="big" data-tut="${j.id}"><span class="ic">${ic('dice')}</span><span><b>${j.t}</b><span>${j.d}</span></span></button>`;
 
 /* tutoriais animados ("vídeo de explicação") */

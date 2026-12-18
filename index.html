@@ -8,6 +8,7 @@
 /* Quem já usa o app (ou abriu pelo ícone instalado / link de login) vai direto para ele */
 (function(){try{
   var h=location.hash||'',q=location.search||'';
+  if(/[?&]site\b/.test(q))return;
   var instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   var s=JSON.parse(localStorage.getItem('cs-app')||'null');
   var usa=s&&(s.casa||s.papel||s.aguardando);

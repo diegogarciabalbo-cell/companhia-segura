@@ -84,7 +84,7 @@ footer .lk .plink{color:var(--green);font-weight:700;min-height:44px;display:inl
 audio{width:100%;margin-top:6px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script>window.CS_CONFIG={url:'https://wmgxqudfqbbbtcdqxobr.supabase.co',key:'sb_publishable_gZmQLLqoVLw7PLIrS6a_rg_CGOXIZsg'};</script>
+<script>window.CS_CONFIG={url:'https://ilnacyyuruajqbhbzvcn.supabase.co',key:'sb_publishable_OlUgBCSjvhL0EQHq2Q7fVw_4uukhC8i'};</script>
 <main id="app" aria-live="polite"><p class="note">Carregando…</p></main>
 
 <script>
@@ -145,8 +145,15 @@ const fmtQ=t=>{const d=new Date(t),h=new Date(),hh=d.toLocaleTimeString('pt-BR',
 async function aposLogin(session){ME_ID=session.user.id;S.anon=!!session.user.is_anonymous;
  const {data}=await sb.from('cs_membros').select('casa_id,papel,nome,consentiu_em').eq('user_id',ME_ID).limit(1);
  if(data&&data.length){S.casa=data[0].casa_id;S.papel=data[0].papel;S.meuNome=data[0].nome;S.semConsent=!data[0].consentiu_em;S.aguardando=false;save();await carregar()}else if(!CRIANDO){S.casa=null;save()}}
+// servidor novo (dez/2026): o celular do idoso que já usava se reconecta sozinho com o código guardado
+async function migrarIdoso(){if(S.papel!=='idoso'||!S.codigo||!S.casa)return false;
+ try{CRIANDO=true;const a=await sb.auth.signInAnonymously();if(a.error)return false;
+  const r=await sb.rpc('cs_pedir_reconexao',{p_codigo:S.codigo,p_nome:S.meuNome||S.nome||'Idoso'});
+  if(r.error||r.data===null)return false;
+  if(r.data===-1){await aposLogin(a.data.session);return !!S.casa}
+  S.casa=null;S.aguardando=true;save();return false}catch(e){return false}finally{CRIANDO=false}}
 async function onInit(){if(!ON)return;
- try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else{S.casa=null}}catch(e){}
+ try{const {data:{session}}=await sb.auth.getSession();if(session)await aposLogin(session);else if(await migrarIdoso()){}else{S.casa=null}}catch(e){}
  PRONTO=true;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(S.casa)inscrever(false).catch(()=>{});

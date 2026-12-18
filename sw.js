@@ -14,13 +14,13 @@ self.addEventListener('push', (e) => {
     renotify: true,
     requireInteraction: !!d.alerta,
     vibrate: d.alerta ? [300, 120, 300, 120, 300] : [200, 100, 200],
-    data: { url: d.url || './' }
+    data: { url: d.url || 'app/' }
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || './';
+  const url = (e.notification.data && e.notification.data.url) || 'app/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
     for (const c of lista) { if ('focus' in c) { c.postMessage({ cs: 'push' }); return c.focus(); } }
     return self.clients.openWindow(url);

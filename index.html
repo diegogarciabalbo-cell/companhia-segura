@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://ilnacyyuruajqbhbzvcn.supabase.co; media-src 'self' data: blob: https://ilnacyyuruajqbhbzvcn.supabase.co; connect-src 'self' https://ilnacyyuruajqbhbzvcn.supabase.co wss://ilnacyyuruajqbhbzvcn.supabase.co; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#9a4a1f">
 <meta name="description" content="Companhia Segura: companhia, remédios, recados da família e jogos calmos para pessoas idosas. Gratuito e sem anúncios.">
@@ -83,7 +86,7 @@ footer .lk .plink{color:var(--green);font-weight:700;min-height:44px;display:inl
 .msg small{display:block;color:var(--soft)}
 audio{width:100%;margin-top:6px}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="supabase-2.120.0.js"></script>
 <script>window.CS_CONFIG={url:'https://ilnacyyuruajqbhbzvcn.supabase.co',key:'sb_publishable_OlUgBCSjvhL0EQHq2Q7fVw_4uukhC8i'};</script>
 <main id="app" aria-live="polite"><p class="note">Carregando…</p></main>
 
@@ -688,7 +691,7 @@ function domHtml(){if(!ON)return '<div class="card"><p>O Dominó com a família 
  const m=g.mesa||[],pe=dmPontas(m),tem=DOM.mao.some(p=>dmCabe(p,m));
  if(g.status==='aguardando')return `<div class="card"><h2>Esperando alguém entrar…</h2></div>`;
  let topo;if(g.status==='fim'){const ganhei=g.vencedor===eu,emp=g.vencedor==='empate';
-  topo=`<div class="card dmfim ${ganhei?'win':''}"><h2>${g.motivo==='cancelado'?'Partida cancelada':emp?'Empate!':ganhei?'Você ganhou!':nomeEle+' ganhou'}</h2><p>${esc(g.ultima||'')}</p>${ganhei?`<p><b>${P().nome?P().O+' ganhou 5 '+P().item+'!':'+5 estrelas!'}</b></p>`:''}
+  topo=`<div class="card dmfim ${ganhei?'win':''}"><h2>${g.motivo==='cancelado'?'Partida cancelada':emp?'Empate!':ganhei?'Você ganhou!':esc(nomeEle)+' ganhou'}</h2><p>${esc(g.ultima||'')}</p>${ganhei?`<p><b>${P().nome?P().O+' ganhou 5 '+P().item+'!':'+5 estrelas!'}</b></p>`:''}
   <div class="btns"><button class="btn p" data-dm="${g.robo?'robo':'familia'}">Jogar de novo</button><button class="btn" data-dm="lista">Outras opções</button></div></div>`}
  else topo=`<div class="dmvez ${minha?'eu':''}">${minha?'Sua vez!':'Vez de '+esc(nomeEle)}</div>`;
  const outro=`<div class="dmoutro"><b>${esc(nomeEle)}</b> · ${qtdEle} peça${qtdEle===1?'':'s'}<div class="dcostas">${'<span></span>'.repeat(Math.min(qtdEle,14))}</div><span class="muted">Monte: ${g.monte}</span></div>`;
